@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D&D Кастомные Шахматы — Сетевой режим</title>
+  <style>
+    :root {
+      --bg: #141218;
+      --panel: #1f1b26;
+      --panel-2: #292333;
+      --text: #f3efe8;
+      --muted: #b5adc2;
+      --accent: #d99b43;
+      --accent-2: #5aa9e6;
+      --danger: #e05a6d;
+      --leap: #c084fc;
+      --ok: #58c488;
+      --guard-hint: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid #362f42;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    .net-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    input, select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid #453c54;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .turn-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .turn-top { background: rgba(90, 169, 230, 0.2); color: var(--accent-2); border: 1px solid var(--accent-2); }
+    .turn-bot { background: rgba(217, 155, 67, 0.2); color: var(--accent); border: 1px solid var(--accent); }
+    .net-status {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid #453c54;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active-mode { border-color: var(--guard-hint); color: var(--guard-hint); }
+    button.active-leap { border-color: var(--leap); color: var(--leap); background: rgba(192, 132, 252, 0.14); }
+    .main {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) 340px;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+    @media (max-width: 860px) {
+      .main { grid-template-columns: 1fr; }
+    }
+    .board-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .eggs-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 14px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .egg-icon {
+      width: 20px;
+      height: 24px;
+      object-fit: contain;
+      display: inline-block;
+      transition: opacity 0.2s ease, filter 0.2s ease;
+    }
+    .egg-icon.lost { opacity: 0.2; filter: grayscale(1); }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(5, 66px);
+      grid-template-rows: repeat(10, 66px);
+      background: #1c1824 url("./assets/board_bg.png") center / 100% 100% no-repeat;
+      border: 2px solid #4c425c;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .board.locked {
+      opacity: 0.88;
+    }
+    @media (max-width: 500px) {
+      .board {
+        grid-template-columns: repeat(5, 54px);
+        grid-template-rows: repeat(10, 54px);
+      }
+    }
+    .cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+    }
+    .cell.selected { outline: 3px solid #fff; outline-offset: -3px; z-index: 2; }
+    .cell.move-hint { box-shadow: inset 0 0 0 3px var(--ok); }
+    .cell.push-hint { box-shadow: inset 0 0 0 3px var(--danger); }
+    .cell.leap-hint { box-shadow: inset 0 0 0 3px var(--leap); }
+    .cell.guard-hint { box-shadow: inset 0 0 0 3px var(--guard-hint); }
+    .cell-egg {
+      position: absolute;
+      width: 24px;
+      height: 28px;
+      top: 3px;
+      right: 3px;
+      object-fit: contain;
+      opacity: 0.92;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .piece {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      position: relative;
+      z-index: 1;
+    }
+    .piece.guard-part {
+      border-radius: 14px;
+      width: 58px;
+      height: 58px;
+      box-shadow: 0 0 0 2px var(--ok);
+    }
+    .piece-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.55));
+    }
+    .piece-fallback {
+      display: none;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      font-weight: 700;
+    }
+    .piece.top .piece-fallback { background: #264663; color: #dff2ff; border: 2px solid var(--accent-2); }
+    .piece.bot .piece-fallback { background: #5c3d1e; color: #fff1d6; border: 2px solid var(--accent); }
+    .piece-fallback .sym { font-size: 17px; line-height: 1; }
+    .piece-fallback .tag { font-size: 7px; text-transform: uppercase; }
+    .guard-badge {
+      position: absolute;
+      bottom: -4px;
+      background: var(--ok);
+      color: #0f1712;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 6px;
+      z-index: 2;
+    }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid #362f42;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 15px; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .log {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+    .log-item {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border-left: 3px solid var(--accent);
+    }
+    .banner {
+      background: rgba(88, 196, 136, 0.15);
+      border: 1px solid var(--ok);
+      color: #d7ffea;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      text-align: center;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🐉 D&D Кастомные Шахматы</h1>
+      <div id="netStatus" class="net-status">Подключение к серверу...</div>
+    </div>
+
+    <div class="net-bar">
+      <label>Комната: <input id="roomInput" value="ROOM1" style="width:90px;" /></label>
+      <label>Сторона:
+        <select id="sideSelect">
+          <option value="bot">Золото (Низ)</option>
+          <option value="top">Синяя (Верх)</option>
+        </select>
+      </label>
+      <button id="btnJoin">Войти в комнату</button>
+      <span id="turnBadge" class="turn-badge turn-bot">Ход: Нижняя сторона (Золото)</span>
+      <button id="btnReset">Новая игра</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="board-wrap">
+      <div class="eggs-bar">
+        <span>Яйца верхней стороны:</span>
+        <span id="topEggs"></span>
+      </div>
+      <div id="winBanner" class="banner" style="display:none;"></div>
+      <div id="board" class="board"></div>
+      <div class="eggs-bar">
+        <span>Яйца нижней стороны:</span>
+        <span id="botEggs"></span>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="card" id="infoCard">
+        <h2>Выбранная фигура</h2>
+        <div id="pieceInfo" class="muted">Кликните на свою фигуру, чтобы увидеть ходы и действия.</div>
+        <div class="actions">
+          <button id="btnGuard">Поза защитника (2 клетки)</button>
+          <button id="btnLeapMode" style="display:none;">Режим: Толчок с перебросом</button>
+          <button id="btnDeselect">Снять выбор</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Подсказка по цветам рамок</h2>
+        <div class="muted">
+          • <span style="color:var(--ok); font-weight:700;">Зелёная рамка</span> — доступный ход<br/>
+          • <span style="color:var(--danger); font-weight:700;">Красная рамка</span> — толчок / разгон<br/>
+          • <span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — толчок с перебросом (Птица)<br/>
+          • <span style="color:var(--guard-hint); font-weight:700;">Голубая рамка</span> — выбор клетки для позы защитника / возврата из неё<br/>
+          • Яйца — встаньте на яйцо противника и простойте 1 ход
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Журнал событий</h2>
+        <div id="log" class="log"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ROWS = 10;
+    const COLS = 5;
+
+    const ASSET_PATHS = {
+      eggs: {
+        top: "./assets/egg_top.png",
+        bot: "./assets/egg_bot.png"
+      },
+      pieces: {
+        leader: {
+          top: "./assets/leader_top.png",
+          bot: "./assets/leader_bot.png"
+        },
+        shaman: {
+          top: "./assets/shaman_top.png",
+          bot: "./assets/shaman_bot.png"
+        },
+        bird: {
+          top: "./assets/bird_top.png",
+          bot: "./assets/bird_bot.png"
+        },
+        ground: {
+          top: "./assets/ground_top.png",
+          bot: "./assets/ground_bot.png"
+        },
+        quad: {
+          top: "./assets/quad_top.png",
+          bot: "./assets/quad_bot.png"
+        }
+      }
+    };
+
+    const PIECE_META = {
+      leader: { name: "Вожак", sym: "♔", tag: "Вожак", desc: "1 клетка в любом направлении. Может принять позу защитника (2 клетки — толкают только 2 врага) и вернуться на одну из занятых клеток. Вожака можно только толкать, перебрасывать нельзя." },
+      shaman: { name: "Шаман", sym: "Ψ", tag: "Шаман", desc: "1–2 клетки по вертикали/горизонтали. Толкает на 2 клетки. На толчок на 1 клетку может ответить толчком на 2." },
+      bird:   { name: "Птица", sym: "❖", tag: "Птица", desc: "1–3 клетки по прямой или диагонали, перелетает фигуры. Толкает на 1 клетку и умеет «толчок с перебросом» через одну мешающую фигуру (фигура удаляется с поля только за его пределами; Вожака перебрасывать нельзя)." },
+      ground: { name: "Наземный", sym: "◡", tag: "Назем", desc: "1–2 клетки по вертикали/горизонтали. Удар с разгоном занимает клетку врага. Толкает на 1 клетку." },
+      quad:   { name: "Четырёхлапы", sym: "⊓", tag: "Четырёхлапы", desc: "1 клетка вперёд или вбок (назад ходить и толкать не может). Толкает на 1 клетку." }
+    };
+
+    let state = {};
+    let mySide = "bot";
+    let currentRoomId = "ROOM1";
+    let ws = null;
+
+    function createInitialState() {
+      const pieces = [];
+      let idCounter = 1;
+      const add = (side, type, r, c) => pieces.push({
+        id: idCounter++,
+        side,
+        type,
+        r,
+        c,
+        guard: false,
+        guardR: null,
+        guardC: null
+      });
+
+      add("top", "shaman", 1, 0);
+      add("top", "bird",   1, 1);
+      add("top", "leader", 1, 2);
+      add("top", "bird",   1, 3);
+      add("top", "shaman", 1, 4);
+
+      add("top", "ground", 2, 0);
+      add("top", "quad",   2, 1);
+      add("top", "quad",   2, 3);
+      add("top", "ground", 2, 4);
+
+      add("top", "quad",   3, 1);
+      add("top", "quad",   3, 3);
+
+      add("bot", "quad",   6, 1);
+      add("bot", "quad",   6, 3);
+
+      add("bot", "ground", 7, 0);
+      add("bot", "quad",   7, 1);
+      add("bot", "quad",   7, 3);
+      add("bot", "ground", 7, 4);
+
+      add("bot", "shaman", 8, 0);
+      add("bot", "bird",   8, 1);
+      add("bot", "leader", 8, 2);
+      add("bot", "bird",   8, 3);
+      add("bot", "shaman", 8, 4);
+
+      const eggs = [];
+      for (let c = 0; c < COLS; c++) {
+        eggs.push({ owner: "top", r: 0, c, taken: false });
+        eggs.push({ owner: "bot", r: 9, c, taken: false });
+      }
+
+      return {
+        turn: "bot",
+        selectedId: null,
+        selectingGuardCell: false,
+        selectingUnguardCell: false,
+        preferLeapPush: false,
+        pieces,
+        eggs,
+        pendingCaptures: [],
+        winner: null,
+        logs: ["Игра готова к сетевому запуску."]
+      };
+    }
+
+    function connectSocket(roomId, preferredSide) {
+      if (ws) {
+        try { ws.close(); } catch {}
+      }
+      const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      const url = `${protocol}//${location.host}`;
+      ws = new WebSocket(url);
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({
+          type: "join",
+          roomId,
+          side: preferredSide
+        }));
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "joined") {
+          mySide = data.side;
+          currentRoomId = data.roomId;
+          document.getElementById("roomInput").value = data.roomId;
+          if (mySide === "top" || mySide === "bot") {
+            document.getElementById("sideSelect").value = mySide;
+          }
+        } else if (data.type === "state") {
+          const initial = createInitialState();
+          const incoming = data.state && typeof data.state === "object" ? data.state : {};
+          const isResetState = !Array.isArray(incoming.pieces) || !Array.isArray(incoming.eggs);
+          const prevSelected = isResetState ? null : state.selectedId;
+
+          state = {
+            ...initial,
+            ...incoming,
+            pieces: Array.isArray(incoming.pieces) ? incoming.pieces : initial.pieces,
+            eggs: Array.isArray(incoming.eggs) ? incoming.eggs : initial.eggs,
+            pendingCaptures: Array.isArray(incoming.pendingCaptures) ? incoming.pendingCaptures : [],
+            logs: Array.isArray(incoming.logs) ? incoming.logs : initial.logs,
+            selectedId: prevSelected,
+            selectingGuardCell: false,
+            selectingUnguardCell: false,
+            preferLeapPush: false
+          };
+
+          const sideLabel = mySide === "top" ? "Синяя (Верх)" : mySide === "bot" ? "Золото (Низ)" : "Наблюдатель";
+          document.getElementById("netStatus").textContent =
+            `Комната: ${data.roomId} | Вы: ${sideLabel} | Игроков в комнате: ${data.players.count}`;
+          render();
+        }
+      };
+
+      ws.onclose = () => {
+        document.getElementById("netStatus").textContent = "Нет связи с сервером (запустите server.js и обновите страницу)";
+      };
+    }
+
+    function sendStateToServer() {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const cleanState = {
+        turn: state.turn,
+        pieces: state.pieces,
+        eggs: state.eggs,
+        pendingCaptures: state.pendingCaptures,
+        winner: state.winner,
+        logs: state.logs
+      };
+      ws.send(JSON.stringify({
+        type: "sync_state",
+        state: cleanState
+      }));
+    }
+
+    function isMyTurn() {
+      return !state.winner && (mySide === "top" || mySide === "bot") && state.turn === mySide;
+    }
+
+    function log(msg) {
+      state.logs.unshift(msg);
+      if (state.logs.length > 60) state.logs.pop();
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+    }
+
+    function getPieceCells(p) {
+      const cells = [{ r: p.r, c: p.c }];
+      if (p.guard && p.guardR !== null && p.guardC !== null) {
+        cells.push({ r: p.guardR, c: p.guardC });
+      }
+      return cells;
+    }
+
+    function pieceAt(r, c) {
+      return state.pieces.find(p => getPieceCells(p).some(cell => cell.r === r && cell.c === c)) || null;
+    }
+
+    function forwardDir(side) {
+      return side === "top" ? 1 : -1;
+    }
+
+    function getGuardCellOptions(leader) {
+      if (!leader || leader.type !== "leader") return [];
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      const opts = [];
+      for (const [dr, dc] of dirs) {
+        const nr = leader.r + dr;
+        const nc = leader.c + dc;
+        if (inBounds(nr, nc) && !pieceAt(nr, nc)) {
+          opts.push({ r: nr, c: nc });
+        }
+      }
+      return opts;
+    }
+
+    function getUnguardCellOptions(leader) {
+      if (!leader || leader.type !== "leader" || !leader.guard) return [];
+      return getPieceCells(leader);
+    }
+
+    function canPushLeaderInGuard(leader, attackerSide) {
+      const guardCells = getPieceCells(leader);
+      const adjacentEnemies = state.pieces.filter(e => {
+        if (e.side !== attackerSide) return false;
+        const eCells = getPieceCells(e);
+        return eCells.some(ec =>
+          guardCells.some(gc => Math.abs(ec.r - gc.r) + Math.abs(ec.c - gc.c) === 1)
+        );
+      });
+      return adjacentEnemies.length >= 2;
+    }
+
+    function findLeapDestination(target, targetR, targetC, dr, dc) {
+      if (!target || target.type === "leader") return null;
+
+      const blockerR = targetR + dr;
+      const blockerC = targetC + dc;
+      if (!inBounds(blockerR, blockerC)) return null;
+
+      const blocker = pieceAt(blockerR, blockerC);
+      if (!blocker || blocker.id === target.id) return null;
+      if (blocker.type === "leader") return null;
+
+      const afterR = blockerR + dr;
+      const afterC = blockerC + dc;
+      if (!inBounds(afterR, afterC)) {
+        return { landR: afterR, landC: afterC, outOfBounds: true, blocker };
+      }
+      if (pieceAt(afterR, afterC)) return null;
+
+      return { landR: afterR, landC: afterC, outOfBounds: false, blocker };
+    }
+
+    function canTargetActuallyMove(target, dr, dc) {
+      if (!target) return false;
+      if (target.type === "leader" && target.guard && target.guardR !== null) {
+        const nr1 = target.r + dr, nc1 = target.c + dc;
+        const nr2 = target.guardR + dr, nc2 = target.guardC + dc;
+        if (!inBounds(nr1, nc1) || !inBounds(nr2, nc2)) return true;
+        const occ1 = pieceAt(nr1, nc1);
+        const occ2 = pieceAt(nr2, nc2);
+        if ((occ1 && occ1.id !== target.id) || (occ2 && occ2.id !== target.id)) return false;
+        return true;
+      }
+
+      const nr = target.r + dr;
+      const nc = target.c + dc;
+      if (!inBounds(nr, nc)) {
+        return true;
+      }
+      const occ = pieceAt(nr, nc);
+      return !occ || occ.id === target.id;
+    }
+
+    function getActionsForPiece(p) {
+      const moves = [];
+      const fwd = forwardDir(p.side);
+
+      const tryPushTarget = (target, targetR, targetC, dr, dc, dist, kind) => {
+        if (!target) return;
+        if (target.side === p.side) return;
+        if (kind === "leapPush") {
+          if (target.type === "leader") return;
+          const leap = findLeapDestination(target, targetR, targetC, dr, dc);
+          if (!leap) return;
+          moves.push({
+            r: targetR,
+            c: targetC,
+            kind: "leapPush",
+            pushDr: dr,
+            pushDc: dc,
+            landR: leap.landR,
+            landC: leap.landC,
+            outOfBounds: leap.outOfBounds,
+            blockerName: PIECE_META[leap.blocker.type].name
+          });
+          return;
+        }
+
+        if (target.type === "leader" && target.guard) {
+          if (!canPushLeaderInGuard(target, p.side)) return;
+        }
+        if (!canTargetActuallyMove(target, dr, dc)) return;
+
+        moves.push({ r: targetR, c: targetC, kind, pushDr: dr, pushDc: dc, pushDist: dist });
+      };
+
+      if (p.type === "leader") {
+        const baseCells = getPieceCells(p);
+        const seen = new Set();
+        for (const bc of baseCells) {
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const nr = bc.r + dr;
+              const nc = bc.c + dc;
+              const key = `${nr},${nc}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              if (!inBounds(nr, nc)) continue;
+              const occ = pieceAt(nr, nc);
+              if (!occ) {
+                moves.push({ r: nr, c: nc, kind: "move" });
+              }
+            }
+          }
+        }
+      } else if (p.type === "shaman") {
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of dirs) {
+          for (let step = 1; step <= 2; step++) {
+            const nr = p.r + dr * step;
+            const nc = p.c + dc * step;
+            if (!inBounds(nr, nc)) break;
+            const occ = pieceAt(nr, nc);
+            if (!occ) {
+              moves.push({ r: nr, c: nc, kind: "move" });
+            } else {
+              tryPushTarget(occ, nr, nc, dr, dc, 2, "push2");
+              break;
+            }
+          }
+        }
+      } else if (p.type === "bird") {
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+        for (const [dr, dc] of dirs) {
+          for (let step = 1; step <= 3; step++) {
+            const nr = p.r + dr * step;
+            const nc = p.c + dc * step;
+            if (!inBounds(nr, nc)) break;
+            const occ = pieceAt(nr, nc);
+            if (!occ) {
+              moves.push({ r: nr, c: nc, kind: "move" });
+            } else {
+              const leap = findLeapDestination(occ, nr, nc, dr, dc);
+              if (state.preferLeapPush) {
+                if (leap) {
+                  tryPushTarget(occ, nr, nc, dr, dc, 1, "leapPush");
+                }
+              } else {
+                tryPushTarget(occ, nr, nc, dr, dc, 1, "push1");
+                if (leap) {
+                  tryPushTarget(occ, nr, nc, dr, dc, 1, "leapPush");
+                }
+              }
+              break;
+            }
+          }
+        }
+      } else if (p.type === "ground") {
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of dirs) {
+          for (let step = 1; step <= 2; step++) {
+            const nr = p.r + dr * step;
+            const nc = p.c + dc * step;
+            if (!inBounds(nr, nc)) break;
+            const occ = pieceAt(nr, nc);
+            if (!occ) {
+              moves.push({ r: nr, c: nc, kind: "move" });
+            } else {
+              tryPushTarget(occ, nr, nc, dr, dc, 1, "charge");
+              break;
+            }
+          }
+        }
+      } else if (p.type === "quad") {
+        const dirs = [[fwd, 0], [0, -1], [0, 1]];
+        for (const [dr, dc] of dirs) {
+          const nr = p.r + dr;
+          const nc = p.c + dc;
+          if (!inBounds(nr, nc)) continue;
+          const occ = pieceAt(nr, nc);
+          if (!occ) {
+            moves.push({ r: nr, c: nc, kind: "move" });
+          } else {
+            tryPushTarget(occ, nr, nc, dr, dc, 1, "push1");
+          }
+        }
+      }
+
+      return moves.filter(m => {
+        if (m.kind === "move") {
+          return !pieceAt(m.r, m.c);
+        }
+        return true;
+      });
+    }
+
+    function applyPush(target, dr, dc, dist) {
+      if (target.type === "leader" && target.guard && target.guardR !== null) {
+        let r1 = target.r, c1 = target.c;
+        let r2 = target.guardR, c2 = target.guardC;
+        for (let i = 0; i < dist; i++) {
+          const nr1 = r1 + dr, nc1 = c1 + dc;
+          const nr2 = r2 + dr, nc2 = c2 + dc;
+          if (!inBounds(nr1, nc1) || !inBounds(nr2, nc2)) {
+            state.pieces = state.pieces.filter(x => x.id !== target.id);
+            log(`💥 Вожак в позе защитника скинут за пределы поля!`);
+            return;
+          }
+          const occ1 = pieceAt(nr1, nc1);
+          const occ2 = pieceAt(nr2, nc2);
+          if ((occ1 && occ1.id !== target.id) || (occ2 && occ2.id !== target.id)) {
+            break;
+          }
+          r1 = nr1; c1 = nc1;
+          r2 = nr2; c2 = nc2;
+        }
+        target.r = r1; target.c = c1;
+        target.guardR = r2; target.guardC = c2;
+        return;
+      }
+
+      let curR = target.r;
+      let curC = target.c;
+      for (let i = 0; i < dist; i++) {
+        const nextR = curR + dr;
+        const nextC = curC + dc;
+        if (!inBounds(nextR, nextC)) {
+          state.pieces = state.pieces.filter(x => x.id !== target.id);
+          log(`💥 ${PIECE_META[target.type].name} скинут за пределы поля!`);
+          return;
+        }
+        if (pieceAt(nextR, nextC)) {
+          break;
+        }
+        curR = nextR;
+        curC = nextC;
+      }
+      target.r = curR;
+      target.c = curC;
+    }
+
+    function updateEggCapturesOnTurnStart(activeSide) {
+      const stillPending = [];
+      for (const item of state.pendingCaptures) {
+        const egg = state.eggs[item.eggIndex];
+        const holder = state.pieces.find(p => p.id === item.holderId);
+        const stillOnEgg = holder && holder.side === item.holderSide &&
+          getPieceCells(holder).some(cell => cell.r === item.r && cell.c === item.c);
+
+        if (item.holderSide === activeSide) {
+          if (egg && !egg.taken && stillOnEgg) {
+            egg.taken = true;
+            log(`🥚✨ ${PIECE_META[holder.type].name} простоял на яйце 1 ход и забрал его! Яйцо исчезло с поля.`);
+          } else if (egg && !egg.taken) {
+            log(`Удержание яйца (${egg.r + 1}, ${egg.c + 1}) прервано — фигура не удержала клетку.`);
+          }
+        } else {
+          if (egg && !egg.taken && stillOnEgg) {
+            stillPending.push(item);
+          } else if (egg && !egg.taken) {
+            log(`Удержание яйца (${egg.r + 1}, ${egg.c + 1}) сорвано!`);
+          }
+        }
+      }
+      state.pendingCaptures = stillPending;
+
+      for (let idx = 0; idx < state.eggs.length; idx++) {
+        const egg = state.eggs[idx];
+        if (egg.taken || egg.owner === activeSide) continue;
+        const p = pieceAt(egg.r, egg.c);
+        if (p && p.side === activeSide) {
+          const alreadyTracked = state.pendingCaptures.some(
+            x => x.eggIndex === idx && x.holderId === p.id && x.holderSide === activeSide
+          );
+          if (!alreadyTracked) {
+            state.pendingCaptures.push({
+              eggIndex: idx,
+              holderSide: activeSide,
+              holderId: p.id,
+              r: egg.r,
+              c: egg.c
+            });
+            log(`🥚 ${PIECE_META[p.type].name} встал на вражеское яйцо (${egg.r + 1}, ${egg.c + 1}) — нужно простоять 1 ход для захвата.`);
+          }
+        }
+      }
+
+      const topLeft = state.eggs.filter(e => e.owner === "top" && !e.taken).length;
+      const botLeft = state.eggs.filter(e => e.owner === "bot" && !e.taken).length;
+      if (topLeft === 0) {
+        state.winner = "Нижняя сторона (Золото) забрала все яйца верхней стороны и победила!";
+      } else if (botLeft === 0) {
+        state.winner = "Верхняя сторона (Синяя) забрала все яйца нижней стороны и победила!";
+      }
+    }
+
+    function endTurn() {
+      state.selectedId = null;
+      state.selectingGuardCell = false;
+      state.selectingUnguardCell = false;
+      state.preferLeapPush = false;
+      state.turn = state.turn === "top" ? "bot" : "top";
+      updateEggCapturesOnTurnStart(state.turn);
+      render();
+      sendStateToServer();
+    }
+
+    function executeAction(piece, act) {
+      const meta = PIECE_META[piece.type];
+
+      if (act.kind === "move") {
+        if (pieceAt(act.r, act.c)) return;
+        piece.guard = false;
+        piece.guardR = null;
+        piece.guardC = null;
+        piece.r = act.r;
+        piece.c = act.c;
+        log(`${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) пошёл на (${act.r + 1}, ${act.c + 1}).`);
+      } else if (act.kind === "push1" || act.kind === "push2") {
+        const target = pieceAt(act.r, act.c);
+        if (!target || target.id === piece.id) return;
+        const oldR = act.r;
+        const oldC = act.c;
+        applyPush(target, act.pushDr, act.pushDc, act.pushDist);
+        if (!pieceAt(oldR, oldC)) {
+          piece.r = oldR;
+          piece.c = oldC;
+        }
+        log(`${meta.name} толкнул ${PIECE_META[target.type].name} на ${act.pushDist} кл. и занял клетку (${oldR + 1}, ${oldC + 1}).`);
+      } else if (act.kind === "charge") {
+        const target = pieceAt(act.r, act.c);
+        if (!target || target.id === piece.id) return;
+        const oldR = act.r, oldC = act.c;
+        applyPush(target, act.pushDr, act.pushDc, 1);
+        if (!pieceAt(oldR, oldC)) {
+          piece.r = oldR;
+          piece.c = oldC;
+        }
+        log(`${meta.name} провёл удар с разгоном и занял клетку (${oldR + 1}, ${oldC + 1})!`);
+      } else if (act.kind === "leapPush") {
+        const target = pieceAt(act.r, act.c);
+        if (!target || target.id === piece.id || target.type === "leader") return;
+        const oldR = act.r, oldC = act.c;
+        const targetName = PIECE_META[target.type].name;
+        if (act.outOfBounds) {
+          state.pieces = state.pieces.filter(x => x.id !== target.id);
+          log(`🦅 Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» за пределы поля и выбыл! Птица заняла (${oldR + 1}, ${oldC + 1}).`);
+        } else {
+          target.r = act.landR;
+          target.c = act.landC;
+          log(`🦅 Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» на (${act.landR + 1}, ${act.landC + 1}), а Птица заняла (${oldR + 1}, ${oldC + 1}).`);
+        }
+        if (!pieceAt(oldR, oldC)) {
+          piece.r = oldR;
+          piece.c = oldC;
+        }
+      }
+
+      endTurn();
+    }
+
+    function onCellClick(r, c) {
+      if (!isMyTurn()) return;
+      const clickedPiece = pieceAt(r, c);
+      const selected = state.pieces.find(p => p.id === state.selectedId);
+
+      if (selected && selected.type === "leader" && state.selectingUnguardCell) {
+        const unguardOpts = getUnguardCellOptions(selected);
+        const chosenCell = unguardOpts.find(o => o.r === r && o.c === c);
+        if (chosenCell) {
+          selected.r = chosenCell.r;
+          selected.c = chosenCell.c;
+          selected.guard = false;
+          selected.guardR = null;
+          selected.guardC = null;
+          log(`🛡 Вожак (${selected.side === "top" ? "Синий" : "Золото"}) вышел из позы защитника и встал на клетку (${chosenCell.r + 1}, ${chosenCell.c + 1}).`);
+          endTurn();
+          return;
+        }
+      }
+
+      if (selected && selected.type === "leader" && state.selectingGuardCell) {
+        const guardOpts = getGuardCellOptions(selected);
+        const chosenGuard = guardOpts.find(o => o.r === r && o.c === c);
+        if (chosenGuard) {
+          selected.guard = true;
+          selected.guardR = chosenGuard.r;
+          selected.guardC = chosenGuard.c;
+          log(`🛡 Вожак (${selected.side === "top" ? "Синий" : "Золото"}) принял позу защитника на клетках (${selected.r + 1}, ${selected.c + 1}) и (${chosenGuard.r + 1}, ${chosenGuard.c + 1})!`);
+          endTurn();
+          return;
+        }
+      }
+
+      if (selected && !state.selectingGuardCell && !state.selectingUnguardCell) {
+        const actions = getActionsForPiece(selected);
+        const matching = actions.filter(a => a.r === r && a.c === c);
+        if (matching.length > 0) {
+          let chosen = matching[0];
+          if (state.preferLeapPush) {
+            const leapAct = matching.find(a => a.kind === "leapPush");
+            if (leapAct) chosen = leapAct;
+          } else {
+            const normalPush = matching.find(a => a.kind !== "leapPush");
+            if (normalPush) chosen = normalPush;
+          }
+          executeAction(selected, chosen);
+          return;
+        }
+      }
+
+      if (clickedPiece && clickedPiece.side === state.turn && clickedPiece.side === mySide) {
+        state.selectedId = clickedPiece.id;
+        state.selectingGuardCell = false;
+        state.selectingUnguardCell = false;
+        state.preferLeapPush = false;
+      } else {
+        state.selectedId = null;
+        state.selectingGuardCell = false;
+        state.selectingUnguardCell = false;
+        state.preferLeapPush = false;
+      }
+      render();
+    }
+
+    function renderEggsBar(containerId, ownerSide) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      for (const e of state.eggs) {
+        if (e.owner !== ownerSide) continue;
+        const img = document.createElement("img");
+        img.className = "egg-icon" + (e.taken ? " lost" : "");
+        img.src = ASSET_PATHS.eggs[ownerSide];
+        img.alt = "Яйцо";
+        img.onerror = () => {
+          img.style.display = "none";
+          const dot = document.createElement("span");
+          dot.textContent = "🥚";
+          if (e.taken) dot.style.opacity = "0.2";
+          el.appendChild(dot);
+        };
+        el.appendChild(img);
+      }
+    }
+
+    function render() {
+      const canAct = isMyTurn();
+      const badge = document.getElementById("turnBadge");
+      const turnSideText = state.turn === "top" ? "Верхняя сторона (Синяя)" : "Нижняя сторона (Золото)";
+      badge.textContent = canAct ? `Ваш ход (${turnSideText})` : `Ход соперника: ${turnSideText}`;
+      badge.className = "turn-badge " + (state.turn === "top" ? "turn-top" : "turn-bot");
+
+      renderEggsBar("topEggs", "top");
+      renderEggsBar("botEggs", "bot");
+
+      const banner = document.getElementById("winBanner");
+      if (state.winner) {
+        banner.style.display = "block";
+        banner.textContent = state.winner;
+      } else {
+        banner.style.display = "none";
+      }
+
+      const selected = canAct ? state.pieces.find(p => p.id === state.selectedId) : null;
+      const actions = (selected && !state.selectingGuardCell && !state.selectingUnguardCell) ? getActionsForPiece(selected) : [];
+      const guardOpts = (selected && state.selectingGuardCell) ? getGuardCellOptions(selected) : [];
+      const unguardOpts = (selected && state.selectingUnguardCell) ? getUnguardCellOptions(selected) : [];
+
+      const boardEl = document.getElementById("board");
+      boardEl.className = "board" + (canAct ? "" : " locked");
+      boardEl.innerHTML = "";
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          const egg = state.eggs.find(e => e.r === r && e.c === c);
+          if (egg && !egg.taken) {
+            const eggImg = document.createElement("img");
+            eggImg.className = "cell-egg";
+            eggImg.src = ASSET_PATHS.eggs[egg.owner];
+            eggImg.alt = "Яйцо";
+            eggImg.onerror = () => {
+              eggImg.remove();
+              const span = document.createElement("span");
+              span.textContent = "🥚";
+              span.style.position = "absolute";
+              span.style.top = "2px";
+              span.style.right = "4px";
+              span.style.fontSize = "14px";
+              span.style.pointerEvents = "none";
+              cell.appendChild(span);
+            };
+            cell.appendChild(eggImg);
+          }
+
+          const p = pieceAt(r, c);
+          if (selected && getPieceCells(selected).some(sc => sc.r === r && sc.c === c)) {
+            cell.classList.add("selected");
+          }
+
+          const cellActs = actions.filter(a => a.r === r && a.c === c);
+          if (cellActs.length > 0) {
+            const hasLeap = cellActs.some(a => a.kind === "leapPush");
+            const hasNormalPush = cellActs.some(a => a.kind !== "move" && a.kind !== "leapPush");
+            if (state.preferLeapPush && hasLeap) {
+              cell.classList.add("leap-hint");
+            } else if (!state.preferLeapPush && hasNormalPush) {
+              cell.classList.add("push-hint");
+            } else if (hasLeap) {
+              cell.classList.add("leap-hint");
+            } else {
+              cell.classList.add("move-hint");
+            }
+          }
+
+          const gOpt = guardOpts.find(o => o.r === r && o.c === c);
+          if (gOpt) {
+            cell.classList.add("guard-hint");
+          }
+
+          const ugOpt = unguardOpts.find(o => o.r === r && o.c === c);
+          if (ugOpt) {
+            cell.classList.add("guard-hint");
+          }
+
+          if (p) {
+            const meta = PIECE_META[p.type];
+            const el = document.createElement("div");
+            el.className = `piece ${p.side}` + (p.guard ? " guard-part" : "");
+
+            const img = document.createElement("img");
+            img.className = "piece-img";
+            img.src = ASSET_PATHS.pieces[p.type][p.side];
+            img.alt = meta.name;
+
+            const fallback = document.createElement("div");
+            fallback.className = "piece-fallback";
+            fallback.innerHTML = `<span class="sym">${meta.sym}</span><span class="tag">${meta.tag}</span>`;
+
+            img.onerror = () => {
+              img.style.display = "none";
+              fallback.style.display = "flex";
+            };
+
+            el.appendChild(img);
+            el.appendChild(fallback);
+
+            if (p.guard) {
+              const badgeEl = document.createElement("span");
+              badgeEl.className = "guard-badge";
+              badgeEl.textContent = "ЩИТ ×2";
+              el.appendChild(badgeEl);
+            }
+
+            cell.appendChild(el);
+          }
+
+          cell.addEventListener("click", () => onCellClick(r, c));
+          boardEl.appendChild(cell);
+        }
+      }
+
+      const infoEl = document.getElementById("pieceInfo");
+      const btnGuard = document.getElementById("btnGuard");
+      const btnLeap = document.getElementById("btnLeapMode");
+
+      if (selected) {
+        const meta = PIECE_META[selected.type];
+        let extra = "";
+        if (state.selectingUnguardCell) {
+          extra = `<br/><span style="color:var(--guard-hint); font-weight:600;">Выберите одну из 2 подсвеченных клеток, чтобы вернуть Вожака в обычную стойку на 1 клетку.</span>`;
+        } else if (selected.guard) {
+          extra = `<br/><span style="color:var(--ok);">Сейчас в позе защитника на 2 клетках. Можно свернуть обратно на одну из занятых клеток.</span>`;
+        } else if (state.selectingGuardCell) {
+          extra = `<br/><span style="color:var(--guard-hint); font-weight:600;">Выберите подсвеченную клетку по вертикали или горизонтали, чтобы занять её в позе защитника.</span>`;
+        } else if (selected.type === "bird" && state.preferLeapPush) {
+          extra = `<br/><span style="color:var(--leap); font-weight:600;">Включён режим «Толчок с перебросом»: цель перелетает одну фигуру (удаляется только за пределами поля).</span>`;
+        }
+        infoEl.innerHTML = `<strong>${meta.name}</strong> (${selected.side === "top" ? "Верх" : "Низ"})<br/>${meta.desc}${extra}`;
+
+        const isLeaderTurn = selected.type === "leader" && selected.side === state.turn && canAct;
+        if (isLeaderTurn && selected.guard) {
+          btnGuard.disabled = false;
+          btnGuard.className = state.selectingUnguardCell ? "active-mode" : "";
+          btnGuard.textContent = state.selectingUnguardCell ? "Отменить возврат из позы" : "Свернуть позу защитника";
+        } else {
+          const canStartGuard = isLeaderTurn && !selected.guard && getGuardCellOptions(selected).length > 0;
+          btnGuard.disabled = !canStartGuard;
+          btnGuard.className = state.selectingGuardCell ? "active-mode" : "";
+          btnGuard.textContent = state.selectingGuardCell ? "Отменить выбор 2-й клетки" : "Поза защитника (2 клетки)";
+        }
+
+        const hasAnyLeap = actions.some(a => a.kind === "leapPush");
+        if (selected.type === "bird" && selected.side === state.turn && canAct) {
+          btnLeap.style.display = "inline-block";
+          btnLeap.disabled = !hasAnyLeap;
+          btnLeap.className = state.preferLeapPush ? "active-leap" : "";
+          btnLeap.textContent = state.preferLeapPush ? "Переброс: ВКЛ (нажмите для обычного)" : "Толчок с перебросом";
+        } else {
+          btnLeap.style.display = "none";
+        }
+      } else {
+        infoEl.innerHTML = canAct
+          ? "Кликните на свою фигуру, чтобы увидеть ходы и действия."
+          : "Сейчас ход соперника. Дождитесь окончания его хода.";
+        btnGuard.disabled = true;
+        btnGuard.className = "";
+        btnGuard.textContent = "Поза защитника (2 клетки)";
+        btnLeap.style.display = "none";
+      }
+
+      const logEl = document.getElementById("log");
+      logEl.innerHTML = state.logs.map(l => `<div class="log-item">${l}</div>`).join("");
+    }
+
+    document.getElementById("btnJoin").addEventListener("click", () => {
+      const roomVal = document.getElementById("roomInput").value || "ROOM1";
+      const sideVal = document.getElementById("sideSelect").value;
+      connectSocket(roomVal, sideVal);
+    });
+
+    document.getElementById("btnGuard").addEventListener("click", () => {
+      if (!isMyTurn()) return;
+      const selected = state.pieces.find(p => p.id === state.selectedId);
+      if (!selected || selected.type !== "leader" || selected.side !== state.turn) return;
+      state.preferLeapPush = false;
+      if (selected.guard) {
+        state.selectingUnguardCell = !state.selectingUnguardCell;
+        state.selectingGuardCell = false;
+      } else {
+        state.selectingGuardCell = !state.selectingGuardCell;
+        state.selectingUnguardCell = false;
+      }
+      render();
+    });
+
+    document.getElementById("btnLeapMode").addEventListener("click", () => {
+      if (!isMyTurn()) return;
+      const selected = state.pieces.find(p => p.id === state.selectedId);
+      if (!selected || selected.type !== "bird" || selected.side !== state.turn) return;
+      state.preferLeapPush = !state.preferLeapPush;
+      render();
+    });
+
+    document.getElementById("btnDeselect").addEventListener("click", () => {
+      state.selectedId = null;
+      state.selectingGuardCell = false;
+      state.selectingUnguardCell = false;
+      state.preferLeapPush = false;
+      render();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "reset" }));
+      } else {
+        state = createInitialState();
+        render();
+      }
+    });
+
+    state = createInitialState();
+    render();
+    connectSocket(currentRoomId, mySide);
+  </script>
+</body>
+</html>
