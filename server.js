@@ -1,71 +1,54 @@
-const express = require("express");
-const http = require("http");
-const path = require("path");
-const { WebSocketServer, WebSocket } = require("ws");
+const express = require('express');
+const http = require('http');
+const WebSocket = require('ws');
+const path = require('path');
 
 const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
+
 const PORT = process.env.PORT || 3000;
 
 app.use(express.static(__dirname));
 
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
-
-// rooms: Map<roomId, { clients: Set<WebSocket>, gameState: object | null }>
+// rooms: roomName -> { pin: string, clients: Set<WebSocket>, state: any }
 const rooms = new Map();
 
-function getRoom(roomId) {
-  if (!rooms.has(roomId)) {
-    rooms.set(roomId, {
-      clients: new Set(),
-      gameState: null
-    });
-  }
-  return rooms.get(roomId);
-}
-
-function getTakenSides(room, excludeClient = null) {
-  const taken = new Set();
-  for (const client of room.clients) {
-    if (client === excludeClient) continue;
-    if (client.side === "top" || client.side === "bot") {
-      taken.add(client.side);
+function getRoomsSummary() {
+  const list = [];
+  for (const [name, room] of rooms.entries()) {
+    if (room.clients.size > 0) {
+      list.push({
+        name,
+        players: room.clients.size,
+        locked: Boolean(room.pin)
+      });
     }
   }
-  return taken;
+  return list;
 }
 
-function chooseSideForClient(room, preferredSide, client) {
-  const taken = getTakenSides(room, client);
-  const desired = preferredSide === "top" || preferredSide === "bot" ? preferredSide : "bot";
-
-  if (!taken.has(desired)) {
-    return desired;
-  }
-  if (desired === "bot" && !taken.has("top")) {
-    return "top";
-  }
-  if (desired === "top" && !taken.has("bot")) {
-    return "bot";
-  }
-  return "spectator";
-}
-
-function broadcastRoomState(roomId) {
-  const room = rooms.get(roomId);
-  if (!room) return;
-
+function broadcastRoomsList() {
   const payload = JSON.stringify({
-    type: "state",
-    roomId,
-    state: room.gameState || {},
-    players: {
-      count: room.clients.size
+    type: 'rooms_list',
+    rooms: getRoomsSummary()
+  });
+
+  for (const client of wss.clients) {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(payload);
     }
+  }
+}
+
+function sendRoomPlayersCount(room) {
+  const payload = JSON.stringify({
+    type: 'room_players',
+    count: room.clients.size
   });
 
   for (const client of room.clients) {
@@ -75,31 +58,35 @@ function broadcastRoomState(roomId) {
   }
 }
 
-function leaveCurrentRoom(ws) {
-  const prevRoomId = ws.roomId;
-  if (!prevRoomId || !rooms.has(prevRoomId)) {
-    ws.roomId = null;
-    ws.side = null;
-    return;
+function removeClientFromCurrentRoom(ws) {
+  if (!ws.roomName || !rooms.has(ws.roomName)) {
+    ws.roomName = null;
+    return false;
   }
 
-  const room = rooms.get(prevRoomId);
+  const prevName = ws.roomName;
+  const room = rooms.get(prevName);
   room.clients.delete(ws);
-  ws.roomId = null;
-  ws.side = null;
+  ws.roomName = null;
 
   if (room.clients.size === 0) {
-    rooms.delete(prevRoomId);
+    rooms.delete(prevName);
   } else {
-    broadcastRoomState(prevRoomId);
+    sendRoomPlayersCount(room);
   }
+
+  return true;
 }
 
-wss.on("connection", (ws) => {
-  ws.roomId = null;
-  ws.side = null;
+wss.on('connection', (ws) => {
+  ws.roomName = null;
 
-  ws.on("message", (raw) => {
+  ws.send(JSON.stringify({
+    type: 'rooms_list',
+    rooms: getRoomsSummary()
+  }));
+
+  ws.on('message', (raw) => {
     let msg;
     try {
       msg = JSON.parse(raw.toString());
@@ -107,52 +94,123 @@ wss.on("connection", (ws) => {
       return;
     }
 
-    if (!msg || typeof msg !== "object") return;
+    if (!msg || typeof msg.type !== 'string') return;
 
-    if (msg.type === "join") {
-      const roomId = String(msg.roomId || "ROOM1").trim() || "ROOM1";
-      leaveCurrentRoom(ws);
+    if (msg.type === 'get_rooms') {
+      ws.send(JSON.stringify({
+        type: 'rooms_list',
+        rooms: getRoomsSummary()
+      }));
+      return;
+    }
 
-      const room = getRoom(roomId);
-      const assignedSide = chooseSideForClient(room, msg.side, ws);
+    if (msg.type === 'join_room') {
+      const roomName = String(msg.room || '').trim();
+      const pin = String(msg.pin || '').trim();
 
-      ws.roomId = roomId;
-      ws.side = assignedSide;
-      room.clients.add(ws);
-
-      if (ws.readyState === WebSocket.OPEN) {
+      if (!roomName) {
         ws.send(JSON.stringify({
-          type: "joined",
-          roomId,
-          side: assignedSide
+          type: 'join_error',
+          message: 'Введите название комнаты.'
         }));
+        return;
       }
 
-      broadcastRoomState(roomId);
+      const existingRoom = rooms.get(roomName);
+      if (existingRoom && existingRoom.pin && existingRoom.pin !== pin) {
+        ws.send(JSON.stringify({
+          type: 'join_error',
+          message: 'Неверный код комнаты.'
+        }));
+        return;
+      }
+
+      const changedRooms = removeClientFromCurrentRoom(ws);
+
+      let room = rooms.get(roomName);
+      if (!room) {
+        room = {
+          pin,
+          clients: new Set(),
+          state: null
+        };
+        rooms.set(roomName, room);
+      }
+
+      ws.roomName = roomName;
+      room.clients.add(ws);
+
+      ws.send(JSON.stringify({
+        type: 'join_ok',
+        room: roomName,
+        locked: Boolean(room.pin),
+        players: room.clients.size,
+        state: room.state
+      }));
+
+      sendRoomPlayersCount(room);
+
+      if (changedRooms || room.clients.size === 1) {
+        broadcastRoomsList();
+      } else {
+        broadcastRoomsList();
+      }
       return;
     }
 
-    if (!ws.roomId || !rooms.has(ws.roomId)) return;
-    const room = rooms.get(ws.roomId);
+    if (!ws.roomName || !rooms.has(ws.roomName)) return;
+    const room = rooms.get(ws.roomName);
 
-    if (msg.type === "sync_state" && msg.state && typeof msg.state === "object") {
-      room.gameState = msg.state;
-      broadcastRoomState(ws.roomId);
+    if (msg.type === 'sync_state') {
+      room.state = msg.state;
+      const payload = JSON.stringify({
+        type: 'sync_state',
+        state: msg.state,
+        room: ws.roomName
+      });
+
+      for (const client of room.clients) {
+        if (client !== ws && client.readyState === WebSocket.OPEN) {
+          client.send(payload);
+        }
+      }
       return;
     }
 
-    if (msg.type === "reset") {
-      room.gameState = null;
-      broadcastRoomState(ws.roomId);
+    if (msg.type === 'reset_game' || msg.type === 'new_game') {
+      room.state = msg.state || null;
+      const payload = JSON.stringify({
+        type: msg.type,
+        state: room.state,
+        room: ws.roomName
+      });
+
+      for (const client of room.clients) {
+        if (client.readyState === WebSocket.OPEN) {
+          client.send(payload);
+        }
+      }
+      return;
+    }
+
+    // Пересылка любых других комнатных сообщений (например, ходов или чата)
+    const forwardPayload = JSON.stringify({
+      ...msg,
+      room: ws.roomName
+    });
+
+    for (const client of room.clients) {
+      if (client !== ws && client.readyState === WebSocket.OPEN) {
+        client.send(forwardPayload);
+      }
     }
   });
 
-  ws.on("close", () => {
-    leaveCurrentRoom(ws);
-  });
-
-  ws.on("error", () => {
-    leaveCurrentRoom(ws);
+  ws.on('close', () => {
+    const removed = removeClientFromCurrentRoom(ws);
+    if (removed) {
+      broadcastRoomsList();
+    }
   });
 });
 
