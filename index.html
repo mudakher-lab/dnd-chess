@@ -66,6 +66,11 @@
       font-size: 12px;
       color: var(--muted);
     }
+    .room-error {
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 600;
+    }
     button {
       background: var(--panel-2);
       color: var(--text);
@@ -222,6 +227,25 @@
     }
     .card h2 { margin: 0 0 8px; font-size: 15px; color: var(--accent); }
     .muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .rooms-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .room-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid #453c54;
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .room-chip:hover { border-color: var(--accent); }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .log {
       max-height: 240px;
@@ -258,6 +282,7 @@
 
     <div class="net-bar">
       <label>Комната: <input id="roomInput" value="ROOM1" style="width:90px;" /></label>
+      <label>Код: <input id="roomPinInput" type="password" placeholder="необязательно" style="width:95px;" /></label>
       <label>Сторона:
         <select id="sideSelect">
           <option value="bot">Золото (Низ)</option>
@@ -265,6 +290,7 @@
         </select>
       </label>
       <button id="btnJoin">Войти в комнату</button>
+      <span id="roomError" class="room-error"></span>
       <span id="turnBadge" class="turn-badge turn-bot">Ход: Нижняя сторона (Золото)</span>
       <button id="btnReset">Новая игра</button>
     </div>
@@ -285,6 +311,12 @@
     </div>
 
     <div class="sidebar">
+      <div class="card">
+        <h2>Активные комнаты</h2>
+        <div class="muted">Нажмите на комнату, чтобы подставить название. Если есть замок — введите код.</div>
+        <div id="roomsList" class="rooms-list"><span class="muted">Загрузка списка...</span></div>
+      </div>
+
       <div class="card" id="infoCard">
         <h2>Выбранная фигура</h2>
         <div id="pieceInfo" class="muted">Кликните на свою фигуру, чтобы увидеть ходы и действия.</div>
@@ -357,6 +389,9 @@
     let state = {};
     let mySide = "bot";
     let currentRoomId = "ROOM1";
+    let currentRoomLocked = false;
+    let currentRoomPlayers = 1;
+    let pendingJoin = null;
     let ws = null;
 
     function createInitialState() {
@@ -421,59 +456,136 @@
       };
     }
 
-    function connectSocket(roomId, preferredSide) {
+    function renderRoomsList(rooms) {
+      const box = document.getElementById("roomsList");
+      if (!box) return;
+      const list = Array.isArray(rooms) ? rooms : [];
+      if (list.length === 0) {
+        box.innerHTML = `<span class="muted">Нет активных комнат — создайте свою.</span>`;
+        return;
+      }
+      box.innerHTML = "";
+      for (const r of list) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "room-chip";
+        btn.textContent = `${r.locked ? "🔒 " : ""}${r.name} (${r.players})`;
+        btn.title = r.locked ? "Комната защищена кодом" : "Открытая комната";
+        btn.addEventListener("click", () => {
+          document.getElementById("roomInput").value = r.name;
+          document.getElementById("roomError").textContent = "";
+          if (r.locked) {
+            document.getElementById("roomPinInput").focus();
+          }
+        });
+        box.appendChild(btn);
+      }
+    }
+
+    function updateNetStatusText() {
+      const sideLabel = mySide === "top" ? "Синяя (Верх)" : "Золото (Низ)";
+      const lockMark = currentRoomLocked ? " 🔒" : "";
+      document.getElementById("netStatus").textContent =
+        `Комната: ${currentRoomId}${lockMark} | Вы: ${sideLabel} | Игроков в комнате: ${currentRoomPlayers}`;
+    }
+
+    function applyIncomingGameState(incomingState) {
+      const initial = createInitialState();
+      const incoming = incomingState && typeof incomingState === "object" ? incomingState : {};
+      const isResetState = !Array.isArray(incoming.pieces) || !Array.isArray(incoming.eggs);
+      const prevSelected = isResetState ? null : state.selectedId;
+
+      state = {
+        ...initial,
+        ...incoming,
+        pieces: Array.isArray(incoming.pieces) ? incoming.pieces : initial.pieces,
+        eggs: Array.isArray(incoming.eggs) ? incoming.eggs : initial.eggs,
+        pendingCaptures: Array.isArray(incoming.pendingCaptures) ? incoming.pendingCaptures : [],
+        logs: Array.isArray(incoming.logs) ? incoming.logs : initial.logs,
+        selectedId: prevSelected,
+        selectingGuardCell: false,
+        selectingUnguardCell: false,
+        preferLeapPush: false
+      };
+      render();
+    }
+
+    function connectSocket(roomName, pin, preferredSide) {
       if (ws) {
         try { ws.close(); } catch {}
       }
+
+      pendingJoin = {
+        room: String(roomName || "ROOM1").trim() || "ROOM1",
+        pin: String(pin || "").trim(),
+        side: preferredSide || "bot"
+      };
+
       const protocol = location.protocol === "https:" ? "wss:" : "ws:";
       const url = `${protocol}//${location.host}`;
       ws = new WebSocket(url);
 
       ws.onopen = () => {
         ws.send(JSON.stringify({
-          type: "join",
-          roomId,
-          side: preferredSide
+          type: "join_room",
+          room: pendingJoin.room,
+          pin: pendingJoin.pin
         }));
       };
 
       ws.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.type === "joined") {
-          mySide = data.side;
-          currentRoomId = data.roomId;
-          document.getElementById("roomInput").value = data.roomId;
+        let data;
+        try {
+          data = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+
+        if (data.type === "rooms_list") {
+          renderRoomsList(data.rooms);
+          return;
+        }
+
+        if (data.type === "join_error") {
+          document.getElementById("roomError").textContent = data.message || "Ошибка входа в комнату.";
+          return;
+        }
+
+        if (data.type === "join_ok") {
+          document.getElementById("roomError").textContent = "";
+          currentRoomId = data.room;
+          currentRoomLocked = Boolean(data.locked);
+          currentRoomPlayers = Number(data.players) || 1;
+          mySide = pendingJoin ? pendingJoin.side : mySide;
+          document.getElementById("roomInput").value = data.room;
           if (mySide === "top" || mySide === "bot") {
             document.getElementById("sideSelect").value = mySide;
           }
-        } else if (data.type === "state") {
-          const initial = createInitialState();
-          const incoming = data.state && typeof data.state === "object" ? data.state : {};
-          const isResetState = !Array.isArray(incoming.pieces) || !Array.isArray(incoming.eggs);
-          const prevSelected = isResetState ? null : state.selectedId;
+          updateNetStatusText();
 
-          state = {
-            ...initial,
-            ...incoming,
-            pieces: Array.isArray(incoming.pieces) ? incoming.pieces : initial.pieces,
-            eggs: Array.isArray(incoming.eggs) ? incoming.eggs : initial.eggs,
-            pendingCaptures: Array.isArray(incoming.pendingCaptures) ? incoming.pendingCaptures : [],
-            logs: Array.isArray(incoming.logs) ? incoming.logs : initial.logs,
-            selectedId: prevSelected,
-            selectingGuardCell: false,
-            selectingUnguardCell: false,
-            preferLeapPush: false
-          };
+          if (data.state && typeof data.state === "object") {
+            applyIncomingGameState(data.state);
+          } else {
+            state = createInitialState();
+            render();
+            sendStateToServer();
+          }
+          return;
+        }
 
-          const sideLabel = mySide === "top" ? "Синяя (Верх)" : mySide === "bot" ? "Золото (Низ)" : "Наблюдатель";
-          document.getElementById("netStatus").textContent =
-            `Комната: ${data.roomId} | Вы: ${sideLabel} | Игроков в комнате: ${data.players.count}`;
-          render();
+        if (data.type === "room_players") {
+          currentRoomPlayers = Number(data.count) || 1;
+          updateNetStatusText();
+          return;
+        }
+
+        if (data.type === "sync_state" || data.type === "reset_game" || data.type === "new_game") {
+          applyIncomingGameState(data.state);
         }
       };
 
       ws.onclose = () => {
-        document.getElementById("netStatus").textContent = "Нет связи с сервером (запустите server.js и обновите страницу)";
+        document.getElementById("netStatus").textContent = "Нет связи с сервером (обновите страницу)";
       };
     }
 
@@ -949,120 +1061,103 @@
         state.selectingGuardCell = false;
         state.selectingUnguardCell = false;
         state.preferLeapPush = false;
+        render();
       } else {
         state.selectedId = null;
         state.selectingGuardCell = false;
         state.selectingUnguardCell = false;
         state.preferLeapPush = false;
+        render();
       }
-      render();
     }
 
     function renderEggsBar(containerId, ownerSide) {
       const el = document.getElementById(containerId);
       el.innerHTML = "";
-      for (const e of state.eggs) {
-        if (e.owner !== ownerSide) continue;
+      const list = state.eggs.filter(e => e.owner === ownerSide);
+      for (const egg of list) {
         const img = document.createElement("img");
-        img.className = "egg-icon" + (e.taken ? " lost" : "");
+        img.className = "egg-icon" + (egg.taken ? " lost" : "");
         img.src = ASSET_PATHS.eggs[ownerSide];
-        img.alt = "Яйцо";
-        img.onerror = () => {
-          img.style.display = "none";
-          const dot = document.createElement("span");
-          dot.textContent = "🥚";
-          if (e.taken) dot.style.opacity = "0.2";
-          el.appendChild(dot);
-        };
+        img.alt = egg.taken ? "Забранное яйцо" : "Яйцо";
         el.appendChild(img);
       }
     }
 
     function render() {
-      const canAct = isMyTurn();
-      const badge = document.getElementById("turnBadge");
-      const turnSideText = state.turn === "top" ? "Верхняя сторона (Синяя)" : "Нижняя сторона (Золото)";
-      badge.textContent = canAct ? `Ваш ход (${turnSideText})` : `Ход соперника: ${turnSideText}`;
-      badge.className = "turn-badge " + (state.turn === "top" ? "turn-top" : "turn-bot");
+      const boardEl = document.getElementById("board");
+      boardEl.classList.toggle("locked", !isMyTurn());
+
+      const turnBadge = document.getElementById("turnBadge");
+      if (state.turn === "bot") {
+        turnBadge.textContent = "Ход: Нижняя сторона (Золото)";
+        turnBadge.className = "turn-badge turn-bot";
+      } else {
+        turnBadge.textContent = "Ход: Верхняя сторона (Синяя)";
+        turnBadge.className = "turn-badge turn-top";
+      }
+
+      const winBanner = document.getElementById("winBanner");
+      if (state.winner) {
+        winBanner.style.display = "block";
+        winBanner.textContent = state.winner;
+      } else {
+        winBanner.style.display = "none";
+      }
 
       renderEggsBar("topEggs", "top");
       renderEggsBar("botEggs", "bot");
 
-      const banner = document.getElementById("winBanner");
-      if (state.winner) {
-        banner.style.display = "block";
-        banner.textContent = state.winner;
-      } else {
-        banner.style.display = "none";
-      }
+      const selected = state.pieces.find(p => p.id === state.selectedId) || null;
+      const canActNow = isMyTurn();
+      const actions = (canActNow && selected && !state.selectingGuardCell && !state.selectingUnguardCell)
+        ? getActionsForPiece(selected)
+        : [];
+      const guardOpts = (canActNow && selected && selected.type === "leader" && state.selectingGuardCell)
+        ? getGuardCellOptions(selected)
+        : [];
+      const unguardOpts = (canActNow && selected && selected.type === "leader" && state.selectingUnguardCell)
+        ? getUnguardCellOptions(selected)
+        : [];
 
-      const selected = canAct ? state.pieces.find(p => p.id === state.selectedId) : null;
-      const actions = (selected && !state.selectingGuardCell && !state.selectingUnguardCell) ? getActionsForPiece(selected) : [];
-      const guardOpts = (selected && state.selectingGuardCell) ? getGuardCellOptions(selected) : [];
-      const unguardOpts = (selected && state.selectingUnguardCell) ? getUnguardCellOptions(selected) : [];
-
-      const boardEl = document.getElementById("board");
-      boardEl.className = "board" + (canAct ? "" : " locked");
       boardEl.innerHTML = "";
-
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const cell = document.createElement("div");
           cell.className = "cell";
-          const egg = state.eggs.find(e => e.r === r && e.c === c);
-          if (egg && !egg.taken) {
+          cell.addEventListener("click", () => onCellClick(r, c));
+
+          const egg = state.eggs.find(e => !e.taken && e.r === r && e.c === c);
+          if (egg) {
             const eggImg = document.createElement("img");
             eggImg.className = "cell-egg";
             eggImg.src = ASSET_PATHS.eggs[egg.owner];
             eggImg.alt = "Яйцо";
-            eggImg.onerror = () => {
-              eggImg.remove();
-              const span = document.createElement("span");
-              span.textContent = "🥚";
-              span.style.position = "absolute";
-              span.style.top = "2px";
-              span.style.right = "4px";
-              span.style.fontSize = "14px";
-              span.style.pointerEvents = "none";
-              cell.appendChild(span);
-            };
             cell.appendChild(eggImg);
           }
 
-          const p = pieceAt(r, c);
           if (selected && getPieceCells(selected).some(sc => sc.r === r && sc.c === c)) {
             cell.classList.add("selected");
           }
 
-          const cellActs = actions.filter(a => a.r === r && a.c === c);
-          if (cellActs.length > 0) {
-            const hasLeap = cellActs.some(a => a.kind === "leapPush");
-            const hasNormalPush = cellActs.some(a => a.kind !== "move" && a.kind !== "leapPush");
-            if (state.preferLeapPush && hasLeap) {
-              cell.classList.add("leap-hint");
-            } else if (!state.preferLeapPush && hasNormalPush) {
+          const cellActions = actions.filter(a => a.r === r && a.c === c);
+          if (cellActions.length > 0) {
+            if (cellActions.some(a => a.kind === "move")) cell.classList.add("move-hint");
+            if (cellActions.some(a => a.kind === "leapPush")) cell.classList.add("leap-hint");
+            if (cellActions.some(a => a.kind === "push1" || a.kind === "push2" || a.kind === "charge")) {
               cell.classList.add("push-hint");
-            } else if (hasLeap) {
-              cell.classList.add("leap-hint");
-            } else {
-              cell.classList.add("move-hint");
             }
           }
 
-          const gOpt = guardOpts.find(o => o.r === r && o.c === c);
-          if (gOpt) {
+          if (guardOpts.some(o => o.r === r && o.c === c) || unguardOpts.some(o => o.r === r && o.c === c)) {
             cell.classList.add("guard-hint");
           }
 
-          const ugOpt = unguardOpts.find(o => o.r === r && o.c === c);
-          if (ugOpt) {
-            cell.classList.add("guard-hint");
-          }
-
+          const p = pieceAt(r, c);
           if (p) {
             const meta = PIECE_META[p.type];
-            const el = document.createElement("div");
-            el.className = `piece ${p.side}` + (p.guard ? " guard-part" : "");
+            const pieceEl = document.createElement("div");
+            pieceEl.className = `piece ${p.side}` + (p.guard ? " guard-part" : "");
 
             const img = document.createElement("img");
             img.className = "piece-img";
@@ -1078,71 +1173,65 @@
               fallback.style.display = "flex";
             };
 
-            el.appendChild(img);
-            el.appendChild(fallback);
+            pieceEl.appendChild(img);
+            pieceEl.appendChild(fallback);
 
             if (p.guard) {
-              const badgeEl = document.createElement("span");
-              badgeEl.className = "guard-badge";
-              badgeEl.textContent = "ЩИТ ×2";
-              el.appendChild(badgeEl);
+              const badge = document.createElement("span");
+              badge.className = "guard-badge";
+              badge.textContent = "ЗАЩИТА";
+              pieceEl.appendChild(badge);
             }
 
-            cell.appendChild(el);
+            cell.appendChild(pieceEl);
           }
 
-          cell.addEventListener("click", () => onCellClick(r, c));
           boardEl.appendChild(cell);
         }
       }
 
       const infoEl = document.getElementById("pieceInfo");
       const btnGuard = document.getElementById("btnGuard");
-      const btnLeap = document.getElementById("btnLeapMode");
+      const btnLeapMode = document.getElementById("btnLeapMode");
 
-      if (selected) {
-        const meta = PIECE_META[selected.type];
-        let extra = "";
-        if (state.selectingUnguardCell) {
-          extra = `<br/><span style="color:var(--guard-hint); font-weight:600;">Выберите одну из 2 подсвеченных клеток, чтобы вернуть Вожака в обычную стойку на 1 клетку.</span>`;
-        } else if (selected.guard) {
-          extra = `<br/><span style="color:var(--ok);">Сейчас в позе защитника на 2 клетках. Можно свернуть обратно на одну из занятых клеток.</span>`;
-        } else if (state.selectingGuardCell) {
-          extra = `<br/><span style="color:var(--guard-hint); font-weight:600;">Выберите подсвеченную клетку по вертикали или горизонтали, чтобы занять её в позе защитника.</span>`;
-        } else if (selected.type === "bird" && state.preferLeapPush) {
-          extra = `<br/><span style="color:var(--leap); font-weight:600;">Включён режим «Толчок с перебросом»: цель перелетает одну фигуру (удаляется только за пределами поля).</span>`;
-        }
-        infoEl.innerHTML = `<strong>${meta.name}</strong> (${selected.side === "top" ? "Верх" : "Низ"})<br/>${meta.desc}${extra}`;
-
-        const isLeaderTurn = selected.type === "leader" && selected.side === state.turn && canAct;
-        if (isLeaderTurn && selected.guard) {
-          btnGuard.disabled = false;
-          btnGuard.className = state.selectingUnguardCell ? "active-mode" : "";
-          btnGuard.textContent = state.selectingUnguardCell ? "Отменить возврат из позы" : "Свернуть позу защитника";
-        } else {
-          const canStartGuard = isLeaderTurn && !selected.guard && getGuardCellOptions(selected).length > 0;
-          btnGuard.disabled = !canStartGuard;
-          btnGuard.className = state.selectingGuardCell ? "active-mode" : "";
-          btnGuard.textContent = state.selectingGuardCell ? "Отменить выбор 2-й клетки" : "Поза защитника (2 клетки)";
-        }
-
-        const hasAnyLeap = actions.some(a => a.kind === "leapPush");
-        if (selected.type === "bird" && selected.side === state.turn && canAct) {
-          btnLeap.style.display = "inline-block";
-          btnLeap.disabled = !hasAnyLeap;
-          btnLeap.className = state.preferLeapPush ? "active-leap" : "";
-          btnLeap.textContent = state.preferLeapPush ? "Переброс: ВКЛ (нажмите для обычного)" : "Толчок с перебросом";
-        } else {
-          btnLeap.style.display = "none";
-        }
-      } else {
-        infoEl.innerHTML = canAct
+      if (!selected) {
+        infoEl.textContent = canActNow
           ? "Кликните на свою фигуру, чтобы увидеть ходы и действия."
-          : "Сейчас ход соперника. Дождитесь окончания его хода.";
+          : "Сейчас ход другой стороны или идёт ожидание второго игрока.";
         btnGuard.disabled = true;
-        btnGuard.className = "";
+        btnGuard.classList.remove("active-mode");
         btnGuard.textContent = "Поза защитника (2 клетки)";
-        btnLeap.style.display = "none";
+        btnLeapMode.style.display = "none";
+        btnLeapMode.classList.remove("active-leap");
+      } else {
+        const meta = PIECE_META[selected.type];
+        infoEl.innerHTML = `<strong>${meta.name}</strong> (${selected.side === "top" ? "Синяя" : "Золото"})<br/>${meta.desc}`;
+
+        if (selected.type === "leader" && canActNow) {
+          btnGuard.disabled = false;
+          if (selected.guard) {
+            btnGuard.textContent = state.selectingUnguardCell ? "Отменить выход из защиты" : "Выйти из позы защитника";
+            btnGuard.classList.toggle("active-mode", state.selectingUnguardCell);
+          } else {
+            btnGuard.textContent = state.selectingGuardCell ? "Отменить выбор клетки защиты" : "Поза защитника (2 клетки)";
+            btnGuard.classList.toggle("active-mode", state.selectingGuardCell);
+          }
+        } else {
+          btnGuard.disabled = true;
+          btnGuard.classList.remove("active-mode");
+          btnGuard.textContent = "Поза защитника (2 клетки)";
+        }
+
+        if (selected.type === "bird" && canActNow) {
+          btnLeapMode.style.display = "inline-block";
+          btnLeapMode.classList.toggle("active-leap", state.preferLeapPush);
+          btnLeapMode.textContent = state.preferLeapPush
+            ? "Режим: Толчок с перебросом (ВКЛ)"
+            : "Режим: Толчок с перебросом (ВЫКЛ)";
+        } else {
+          btnLeapMode.style.display = "none";
+          btnLeapMode.classList.remove("active-leap");
+        }
       }
 
       const logEl = document.getElementById("log");
@@ -1150,9 +1239,10 @@
     }
 
     document.getElementById("btnJoin").addEventListener("click", () => {
-      const roomVal = document.getElementById("roomInput").value || "ROOM1";
+      const roomVal = document.getElementById("roomInput").value.trim() || "ROOM1";
+      const pinVal = document.getElementById("roomPinInput").value.trim();
       const sideVal = document.getElementById("sideSelect").value;
-      connectSocket(roomVal, sideVal);
+      connectSocket(roomVal, pinVal, sideVal);
     });
 
     document.getElementById("btnGuard").addEventListener("click", () => {
@@ -1187,17 +1277,27 @@
     });
 
     document.getElementById("btnReset").addEventListener("click", () => {
+      state = createInitialState();
+      log("Запущена новая партия.");
+      render();
       if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "reset" }));
-      } else {
-        state = createInitialState();
-        render();
+        ws.send(JSON.stringify({
+          type: "reset_game",
+          state: {
+            turn: state.turn,
+            pieces: state.pieces,
+            eggs: state.eggs,
+            pendingCaptures: state.pendingCaptures,
+            winner: state.winner,
+            logs: state.logs
+          }
+        }));
       }
     });
 
     state = createInitialState();
     render();
-    connectSocket(currentRoomId, mySide);
+    connectSocket(currentRoomId, "", mySide);
   </script>
 </body>
 </html>
