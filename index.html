@@ -460,7 +460,7 @@
           • <span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — толчок с перебросом (Птица)<br/>
           • <span style="color:var(--guard-hint); font-weight:700;">Голубая рамка</span> — выбор клетки для позы защитника / возврата из неё<br/>
           • <span style="color:var(--rift); font-weight:700;">Оранжевая рамка</span> — клетка для создания разлома (Наземный)<br/>
-          • Яйца — встаньте на яйцо врага; если вас не столкнут в ход соперника, яйцо засчитается при переходе хода к вам
+          • Яйца — встаньте на яйцо врага; если вас не столкнут в ход соперника, яйцо засчитается сразу после его хода к началу вашего хода
         </div>
       </div>
 
@@ -484,7 +484,7 @@
           <ul>
             <li>У каждого игрока в тылу (верхний и нижний ряд) лежат <strong>5 яиц</strong>.</li>
             <li>Чтобы победить, нужно <strong>забрать все 5 яиц противника</strong>.</li>
-            <li><strong>Как забрать яйцо:</strong> встаньте своей фигурой на клетку с вражеским яйцом. Если во время <strong>хода соперника</strong> вас не столкнут с этой клетки, то когда ход вернётся к вам, яйцо сразу засчитается вам и исчезнет с поля.</li>
+            <li><strong>Как забрать яйцо:</strong> встаньте своей фигурой на клетку с вражеским яйцом. Если во время <strong>хода соперника</strong> вас не столкнут с этой клетки, яйцо засчитается сразу после хода соперника — к началу вашего следующего хода оно уже будет вашим.</li>
           </ul>
         </div>
 
@@ -1183,54 +1183,7 @@
       target.c = curC;
     }
 
-    function updateEggCapturesOnTurnStart(activeSide) {
-      const stillPending = [];
-      for (const item of state.pendingCaptures) {
-        const egg = state.eggs[item.eggIndex];
-        const holder = state.pieces.find(p => p.id === item.holderId);
-        const stillOnEgg = holder && holder.side === item.holderSide &&
-          getPieceCells(holder).some(cell => cell.r === item.r && cell.c === item.c);
-
-        if (!egg || egg.taken) continue;
-
-        if (item.holderSide === activeSide) {
-          if (stillOnEgg) {
-            egg.taken = true;
-            log(`🥚✨ ${PIECE_META[holder.type].name} удержал яйцо за ход соперника и забрал его! Яйцо исчезло с поля.`);
-          } else {
-            log(`Удержание яйца (${egg.r + 1}, ${egg.c + 1}) прервано — фигура не удержала клетку.`);
-          }
-        } else {
-          if (stillOnEgg) {
-            stillPending.push(item);
-          } else {
-            log(`Удержание яйца (${egg.r + 1}, ${egg.c + 1}) сорвано!`);
-          }
-        }
-      }
-      state.pendingCaptures = stillPending;
-
-      for (let idx = 0; idx < state.eggs.length; idx++) {
-        const egg = state.eggs[idx];
-        if (egg.taken || egg.owner === activeSide) continue;
-        const p = pieceAt(egg.r, egg.c);
-        if (p && p.side === activeSide) {
-          const alreadyTracked = state.pendingCaptures.some(
-            x => x.eggIndex === idx && x.holderId === p.id && x.holderSide === activeSide
-          );
-          if (!alreadyTracked) {
-            state.pendingCaptures.push({
-              eggIndex: idx,
-              holderSide: activeSide,
-              holderId: p.id,
-              r: egg.r,
-              c: egg.c
-            });
-            log(`🥚 ${PIECE_META[p.type].name} встал на вражеское яйцо (${egg.r + 1}, ${egg.c + 1}) — если соперник не столкнёт его за свой ход, яйцо засчитается при следующем ходе.`);
-          }
-        }
-      }
-
+    function checkEggsVictory() {
       const topLeft = state.eggs.filter(e => e.owner === "top" && !e.taken).length;
       const botLeft = state.eggs.filter(e => e.owner === "bot" && !e.taken).length;
       if (topLeft === 0) {
@@ -1240,14 +1193,76 @@
       }
     }
 
+    // Вызывается в момент передачи хода от completedSide к nextSide:
+    // 1) Если наступил ход игрока, который стоял на вражеском яйце, и он прошёл ход соперника без сдвига — яйцо сразу засчитывается.
+    // 2) Фиксируем фигуры, стоящие на вражеских яйцах к началу хода nextSide, чтобы они прошли ход соперника.
+    function processEggsOnTurnTransition(completedSide, nextSide) {
+      const stillPending = [];
+
+      for (const item of state.pendingCaptures) {
+        const egg = state.eggs[item.eggIndex];
+        if (!egg || egg.taken) continue;
+
+        const holder = state.pieces.find(p => p.id === item.holderId);
+        const stillOnEgg = holder && holder.side === item.holderSide &&
+          getPieceCells(holder).some(cell => cell.r === item.r && cell.c === item.c);
+
+        if (item.holderSide === nextSide && item.waitedForOpponentTurn) {
+          if (stillOnEgg) {
+            egg.taken = true;
+            log(`🥚✨ ${PIECE_META[holder.type].name} пережил ход соперника на яйце (${item.r + 1}, ${item.c + 1}) — яйцо засчитано!`);
+          } else {
+            log(`Удержание яйца (${item.r + 1}, ${item.c + 1}) прервано — фигура не удержала клетку.`);
+          }
+        } else if (item.holderSide === completedSide) {
+          if (stillOnEgg) {
+            stillPending.push({ ...item, waitedForOpponentTurn: true });
+          } else {
+            log(`Удержание яйца (${item.r + 1}, ${item.c + 1}) сорвано!`);
+          }
+        } else {
+          if (stillOnEgg) {
+            stillPending.push(item);
+          }
+        }
+      }
+
+      for (let idx = 0; idx < state.eggs.length; idx++) {
+        const egg = state.eggs[idx];
+        if (egg.taken || egg.owner === nextSide) continue;
+        const p = pieceAt(egg.r, egg.c);
+        if (p && p.side === nextSide) {
+          const alreadyTracked = stillPending.some(
+            x => x.eggIndex === idx && x.holderId === p.id && x.holderSide === nextSide
+          );
+          if (!alreadyTracked) {
+            stillPending.push({
+              eggIndex: idx,
+              holderSide: nextSide,
+              holderId: p.id,
+              r: egg.r,
+              c: egg.c,
+              waitedForOpponentTurn: false
+            });
+            log(`🥚 ${PIECE_META[p.type].name} стоит на вражеском яйце (${egg.r + 1}, ${egg.c + 1}) — если соперник не столкнёт за свой ход, яйцо засчитается сразу после его хода.`);
+          }
+        }
+      }
+
+      state.pendingCaptures = stillPending;
+      checkEggsVictory();
+    }
+
     function endTurn() {
+      const completedSide = state.turn;
+      const nextSide = completedSide === "top" ? "bot" : "top";
       state.selectedId = null;
       state.selectingGuardCell = false;
       state.selectingUnguardCell = false;
       state.selectingRiftCell = false;
       state.preferLeapPush = false;
-      state.turn = state.turn === "top" ? "bot" : "top";
-      updateEggCapturesOnTurnStart(state.turn);
+      state.turn = nextSide;
+      processEggsOnTurnTransition(completedSide, nextSide);
       render();
       sendStateToServer();
     }
