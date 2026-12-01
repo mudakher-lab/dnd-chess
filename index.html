@@ -84,6 +84,12 @@
     button:disabled { opacity: 0.4; cursor: not-allowed; }
     button.active-mode { border-color: var(--guard-hint); color: var(--guard-hint); }
     button.active-leap { border-color: var(--leap); color: var(--leap); background: rgba(192, 132, 252, 0.14); }
+    button.btn-rules {
+      border-color: var(--accent);
+      color: #ffe7bf;
+      background: rgba(217, 155, 67, 0.14);
+      font-weight: 600;
+    }
     .main {
       display: grid;
       grid-template-columns: minmax(320px, 1fr) 340px;
@@ -271,6 +277,105 @@
       text-align: center;
       width: 100%;
     }
+    /* Модальное окно правил */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 8, 14, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: var(--panel);
+      border: 1px solid #4c425c;
+      border-radius: 14px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid #362f42;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 17px;
+      color: var(--accent);
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .rule-section {
+      background: var(--panel-2);
+      border: 1px solid #3c344a;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .rule-section h3 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      color: #ffe4b5;
+    }
+    .rule-section p, .rule-section ul {
+      margin: 0;
+      color: var(--muted);
+    }
+    .rule-section ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .rule-section strong {
+      color: var(--text);
+    }
+    .piece-rule-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .piece-rule-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(20, 18, 24, 0.55);
+      border: 1px solid #362f42;
+    }
+    .piece-rule-item img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid #362f42;
+      display: flex;
+      justify-content: flex-end;
+    }
   </style>
 </head>
 <body>
@@ -281,6 +386,7 @@
     </div>
 
     <div class="net-bar">
+      <button id="btnRules" class="btn-rules" type="button">📖 Правила игры</button>
       <label>Комната: <input id="roomInput" value="ROOM1" style="width:90px;" /></label>
       <label>Код: <input id="roomPinInput" type="password" placeholder="необязательно" style="width:95px;" /></label>
       <label>Сторона:
@@ -341,6 +447,95 @@
       <div class="card">
         <h2>Журнал событий</h2>
         <div id="log" class="log"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно с правилами игры -->
+  <div id="rulesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rulesTitle">📖 Правила игры для новичков</h2>
+        <button id="btnCloseRulesTop" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="rule-section">
+          <h3>1. Цель игры и захват яиц</h3>
+          <ul>
+            <li>У каждого игрока в тылу (верхний и нижний ряд) лежат <strong>5 яиц</strong>.</li>
+            <li>Чтобы победить, нужно <strong>забрать все 5 яиц противника</strong>.</li>
+            <li><strong>Как забрать яйцо:</strong> встаньте своей фигурой на клетку с вражеским яйцом и <strong>простойте на ней 1 полный ход</strong>. Если противник не столкнёт вас до начала вашего следующего хода, яйцо исчезнет с поля и засчитается вам.</li>
+          </ul>
+        </div>
+
+        <div class="rule-section">
+          <h3>2. Как работает бой (Толчки вместо обычного взятия)</h3>
+          <ul>
+            <li>В этой игре фигуры не «съедают» друг друга просто так — они <strong>толкают</strong> противника и занимают его клетку.</li>
+            <li>Если толкнуть вражескую фигуру <strong>за край доски</strong>, она выбывает из игры навсегда.</li>
+            <li>Если за спиной цели стоит другая фигура и толкать некуда — обычный толчок невозможен (кроме особого переброса у Птицы).</li>
+            <li>Свои фигуры толкать нельзя.</li>
+          </ul>
+        </div>
+
+        <div class="rule-section">
+          <h3>3. Фигуры и их способности</h3>
+          <div class="piece-rule-grid">
+            <div class="piece-rule-item">
+              <img src="./assets/leader_bot.png" alt="Вожак" />
+              <div class="muted">
+                <strong>Вожак (♔)</strong> — ходит на <strong>1 клетку</strong> в любую сторону, сам никого не толкает.<br/>
+                • <strong>Поза защитника:</strong> занимает сразу <strong>2 соседние клетки</strong> (по вертикали или горизонтали). В этой позе сдвинуть Вожака могут только <strong>2 вражеские фигуры</strong>, стоящие вплотную к нему одновременно. Позже позу можно свернуть обратно на одну из занятых клеток.<br/>
+                • Вожака нельзя перебросить способностью Птицы.
+              </div>
+            </div>
+
+            <div class="piece-rule-item">
+              <img src="./assets/shaman_bot.png" alt="Шаман" />
+              <div class="muted">
+                <strong>Шаман (Ψ)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали или горизонтали (через фигуры не прыгает).<br/>
+                • Обладает сильным толчком: отбрасывает врага сразу на <strong>2 клетки</strong> (если на 2-й клетке препятствие, цель упрётся в него).
+              </div>
+            </div>
+
+            <div class="piece-rule-item">
+              <img src="./assets/bird_bot.png" alt="Птица" />
+              <div class="muted">
+                <strong>Птица (❖)</strong> — ходит на <strong>1–3 клетки</strong> по прямой или диагонали и умеет <strong>перелетать</strong> через свои и чужие фигуры.<br/>
+                • Обычный толчок сдвигает врага на <strong>1 клетку</strong>.<br/>
+                • <strong>Толчок с перебросом (фиолетовая рамка):</strong> если сразу за целью стоит другая фигура (не Вожак), а за ней свободно или край поля — Птица перебрасывает цель через препятствие. Выбить с поля так можно только за пределы доски.
+              </div>
+            </div>
+
+            <div class="piece-rule-item">
+              <img src="./assets/ground_bot.png" alt="Наземный" />
+              <div class="muted">
+                <strong>Наземный (◡)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали или горизонтали.<br/>
+                • Проводит удар с разгоном: толкает врага на <strong>1 клетку</strong> и занимает его место.
+              </div>
+            </div>
+
+            <div class="piece-rule-item">
+              <img src="./assets/quad_bot.png" alt="Четырёхлапы" />
+              <div class="muted">
+                <strong>Четырёхлапы (⊓)</strong> — пехотинец: ходит и толкает на <strong>1 клетку только вперёд или вбок</strong> (назад ходить и толкать не умеет).
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rule-section">
+          <h3>4. Подсказки по цветам на доске</h3>
+          <ul>
+            <li><span style="color:var(--ok); font-weight:700;">Зелёная рамка</span> — пустая клетка, куда можно пойти.</li>
+            <li><span style="color:var(--danger); font-weight:700;">Красная рамка</span> — вражеская фигура, которую можно толкнуть.</li>
+            <li><span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — доступен толчок с перебросом (у Птицы).</li>
+            <li><span style="color:var(--guard-hint); font-weight:700;">Голубая рамка</span> — выбор клетки для позы защитника Вожака или выхода из неё.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCloseRulesBottom" class="btn-rules" type="button">Понятно, в бой!</button>
       </div>
     </div>
   </div>
@@ -1259,6 +1454,23 @@
       const logEl = document.getElementById("log");
       logEl.innerHTML = state.logs.map(l => `<div class="log-item">${l}</div>`).join("");
     }
+
+    // Управление окном правил
+    const rulesModal = document.getElementById("rulesModal");
+    document.getElementById("btnRules").addEventListener("click", () => {
+      rulesModal.classList.add("open");
+    });
+    document.getElementById("btnCloseRulesTop").addEventListener("click", () => {
+      rulesModal.classList.remove("open");
+    });
+    document.getElementById("btnCloseRulesBottom").addEventListener("click", () => {
+      rulesModal.classList.remove("open");
+    });
+    rulesModal.addEventListener("click", (e) => {
+      if (e.target === rulesModal) {
+        rulesModal.classList.remove("open");
+      }
+    });
 
     document.getElementById("btnJoin").addEventListener("click", () => {
       const roomVal = document.getElementById("roomInput").value.trim() || "ROOM1";
