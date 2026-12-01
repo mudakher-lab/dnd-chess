@@ -25,7 +25,7 @@ const rooms = new Map();
 let nextClientId = 1;
 let saveTimer = null;
 
-const ROOM_TTL_MS = 24 * 60 * 60 * 1000; // 24 часа неактивности
+const ROOM_TTL_MS = 5 * 60 * 1000; // 5 минут неактивности
 
 function serializeRooms() {
   const arr = [];
@@ -141,11 +141,9 @@ function broadcastToOthers(room, senderWs, messageObj) {
 }
 
 function assignSideForRoom(room, clientId, preferredSide) {
-  // Если этот клиент уже занимал сторону в этой комнате — возвращаем её
   if (room.sides.bot === clientId) return "bot";
   if (room.sides.top === clientId) return "top";
 
-  // Освобождаем слот, если привязанный к нему сокет сейчас не в сети
   const activeIds = new Set(
     Array.from(room.clients)
       .map(c => c._clientId)
@@ -188,7 +186,7 @@ function detachClientFromRoom(ws, wss) {
 
 loadRoomsFromDisk();
 
-// Периодическая очистка совсем старых заброшенных комнат
+// Периодическая очистка неактивных комнат каждые 60 секунд
 setInterval(() => {
   const now = Date.now();
   let changed = false;
@@ -204,13 +202,12 @@ setInterval(() => {
       broadcastRoomsList(wssRef);
     }
   }
-}, 15 * 60 * 1000);
+}, 60 * 1000);
 
 const server = http.createServer((req, res) => {
   const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   let filePath = path.join(PUBLIC_DIR, reqUrl.pathname === "/" ? "index.html" : reqUrl.pathname);
 
-  // Защита от выхода за пределы директории проекта
   if (!filePath.startsWith(PUBLIC_DIR)) {
     res.writeHead(403);
     res.end("Forbidden");
