@@ -133,6 +133,10 @@
       transition: opacity 0.2s ease, filter 0.2s ease;
     }
     .egg-icon.lost { opacity: 0.2; filter: grayscale(1); }
+    .board-stage {
+      position: relative;
+      display: inline-block;
+    }
     .board {
       display: grid;
       grid-template-columns: repeat(5, 66px);
@@ -144,13 +148,117 @@
       box-shadow: 0 12px 30px rgba(0,0,0,0.45);
     }
     .board.locked {
-      opacity: 0.88;
+      opacity: 0.92;
     }
     @media (max-width: 500px) {
       .board {
         grid-template-columns: repeat(5, 54px);
         grid-template-rows: repeat(10, 54px);
       }
+    }
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      border-radius: 10px;
+      z-index: 10;
+    }
+    .fx-mover {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate3d(0, 0, 0);
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
+      will-change: transform, opacity;
+      z-index: 12;
+    }
+    @media (max-width: 500px) {
+      .fx-mover {
+        width: 44px;
+        height: 44px;
+      }
+    }
+    .fx-mover img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.7));
+    }
+    .fx-burst {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      margin-left: -28px;
+      margin-top: -28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      pointer-events: none;
+      animation: fxRing 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 14;
+    }
+    .fx-burst.push {
+      border: 3px solid var(--danger);
+      background: radial-gradient(circle, rgba(224,90,109,0.42) 0%, rgba(224,90,109,0) 72%);
+      color: #ffd0d7;
+    }
+    .fx-burst.leap {
+      border: 3px solid var(--leap);
+      background: radial-gradient(circle, rgba(192,132,252,0.45) 0%, rgba(192,132,252,0) 72%);
+      color: #f3d9ff;
+    }
+    .fx-burst.rift {
+      border: 3px dashed var(--rift);
+      background: radial-gradient(circle, rgba(5,4,7,0.92) 30%, rgba(249,115,22,0.5) 75%, transparent 100%);
+      color: #fdba74;
+    }
+    .fx-burst.eat {
+      border: 3px solid #ff7b54;
+      background: radial-gradient(circle, rgba(255,123,84,0.52) 0%, rgba(224,90,109,0.18) 60%, transparent 100%);
+      color: #ffe3d8;
+    }
+    .fx-burst.guard {
+      border: 3px solid var(--guard-hint);
+      background: radial-gradient(circle, rgba(56,189,248,0.38) 0%, rgba(88,196,136,0.14) 65%, transparent 100%);
+      color: #d6f3ff;
+    }
+    @keyframes fxRing {
+      0% {
+        opacity: 0.95;
+        transform: scale(0.35);
+      }
+      65% {
+        opacity: 0.9;
+        transform: scale(1.18);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.42);
+      }
+    }
+    .piece.anim-hidden {
+      opacity: 0;
+    }
+    .piece.anim-guard-in {
+      animation: guardExpand 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .piece.anim-guard-out {
+      animation: guardCollapse 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes guardExpand {
+      0% { transform: scale(0.82); filter: brightness(1.45); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    @keyframes guardCollapse {
+      0% { transform: scale(1.14); filter: brightness(1.35); }
+      100% { transform: scale(1); filter: brightness(1); }
     }
     .cell {
       position: relative;
@@ -206,6 +314,7 @@
       font-weight: 700;
       position: relative;
       z-index: 1;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
     }
     .piece.guard-part {
       border-radius: 14px;
@@ -478,7 +587,10 @@
         <span id="topEggs"></span>
       </div>
       <div id="winBanner" class="banner" style="display:none;"></div>
-      <div id="board" class="board"></div>
+      <div class="board-stage">
+        <div id="board" class="board"></div>
+        <div id="fxLayer" class="fx-layer"></div>
+      </div>
       <div class="eggs-bar">
         <span>Яйца нижней стороны:</span>
         <span id="botEggs"></span>
@@ -703,6 +815,9 @@
     let pendingJoin = null;
     let ws = null;
 
+    let hiddenPieceIds = new Set();
+    let pieceAnimClasses = new Map(); // pieceId -> "anim-guard-in" | "anim-guard-out"
+
     function createInitialState() {
       const pieces = [];
       let idCounter = 1;
@@ -765,6 +880,129 @@
         winner: null,
         logs: ["Игра готова к сетевому запуску."]
       };
+    }
+
+    function cellCenterInStage(r, c) {
+      const stage = document.querySelector(".board-stage");
+      const board = document.getElementById("board");
+      if (!stage || !board) return { x: 0, y: 0 };
+      const stageRect = stage.getBoundingClientRect();
+      const boardRect = board.getBoundingClientRect();
+      const cellW = boardRect.width / COLS;
+      const cellH = boardRect.height / ROWS;
+      return {
+        x: (boardRect.left - stageRect.left) + (c + 0.5) * cellW,
+        y: (boardRect.top - stageRect.top) + (r + 0.5) * cellH,
+        cellW,
+        cellH
+      };
+    }
+
+    function spawnBurstEffect(r, c, variant, glyph) {
+      const fxLayer = document.getElementById("fxLayer");
+      if (!fxLayer) return;
+      const pos = cellCenterInStage(r, c);
+      const burst = document.createElement("div");
+      burst.className = `fx-burst ${variant}`;
+      burst.style.left = `${pos.x}px`;
+      burst.style.top = `${pos.y}px`;
+      burst.textContent = glyph || "";
+      fxLayer.appendChild(burst);
+      setTimeout(() => {
+        burst.remove();
+      }, 540);
+    }
+
+    function animatePieceSlide(pieceSnapshot, fromR, fromC, toR, toC, options = {}) {
+      const fxLayer = document.getElementById("fxLayer");
+      if (!fxLayer || !pieceSnapshot) return;
+      if (fromR === toR && fromC === toC && !options.fadeOut) return;
+
+      const fromPos = cellCenterInStage(fromR, fromC);
+      const toPos = cellCenterInStage(toR, toC);
+      const size = Math.min(fromPos.cellW || 66, fromPos.cellH || 66) * 0.82;
+
+      const mover = document.createElement("div");
+      mover.className = "fx-mover";
+      mover.style.width = `${size}px`;
+      mover.style.height = `${size}px`;
+      mover.style.left = `${-size / 2}px`;
+      mover.style.top = `${-size / 2}px`;
+      mover.style.transform = `translate3d(${fromPos.x}px, ${fromPos.y}px, 0) scale(${options.startScale || 1})`;
+
+      const img = document.createElement("img");
+      img.src = ASSET_PATHS.pieces[pieceSnapshot.type]?.[pieceSnapshot.side] || "";
+      img.alt = PIECE_META[pieceSnapshot.type]?.name || "";
+      mover.appendChild(img);
+      fxLayer.appendChild(mover);
+
+      if (options.hideTargetPiece) {
+        hiddenPieceIds.add(pieceSnapshot.id);
+        render();
+      }
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          mover.style.transform = `translate3d(${toPos.x}px, ${toPos.y}px, 0) scale(${options.endScale || 1})`;
+          if (options.fadeOut) {
+            mover.style.opacity = "0";
+          }
+        });
+      });
+
+      setTimeout(() => {
+        mover.remove();
+        if (options.hideTargetPiece) {
+          hiddenPieceIds.delete(pieceSnapshot.id);
+          render();
+        }
+      }, 340);
+    }
+
+    function pulsePieceClass(pieceId, cls) {
+      pieceAnimClasses.set(pieceId, cls);
+      render();
+      setTimeout(() => {
+        if (pieceAnimClasses.get(pieceId) === cls) {
+          pieceAnimClasses.delete(pieceId);
+          render();
+        }
+      }, 360);
+    }
+
+    function playTransitionVisuals(prevPieces, nextPieces) {
+      const prevMap = new Map((prevPieces || []).map(p => [p.id, p]));
+      const nextMap = new Map((nextPieces || []).map(p => [p.id, p]));
+
+      for (const [id, prevP] of prevMap.entries()) {
+        const nextP = nextMap.get(id);
+        if (!nextP) {
+          animatePieceSlide(prevP, prevP.r, prevP.c, prevP.r, prevP.c, {
+            fadeOut: true,
+            startScale: 1,
+            endScale: 0.4
+          });
+          spawnBurstEffect(prevP.r, prevP.c, "push", "💥");
+          continue;
+        }
+
+        if (prevP.r !== nextP.r || prevP.c !== nextP.c) {
+          animatePieceSlide(nextP, prevP.r, prevP.c, nextP.r, nextP.c, {
+            hideTargetPiece: true
+          });
+        }
+
+        if (!prevP.guard && nextP.guard) {
+          pulsePieceClass(id, "anim-guard-in");
+          spawnBurstEffect(nextP.r, nextP.c, "guard", "🛡");
+          if (nextP.guardR !== null && nextP.guardC !== null) {
+            spawnBurstEffect(nextP.guardR, nextP.guardC, "guard", "🛡");
+          }
+        } else if (prevP.guard && !nextP.guard) {
+          pulsePieceClass(id, "anim-guard-out");
+          spawnBurstEffect(nextP.r, nextP.c, "guard", "↩");
+        }
+      }
     }
 
     function openLobby() {
@@ -858,7 +1096,8 @@
         `Комната: ${joinedRoomId}${lockMark} | Вы: ${sideLabel} | Участников в комнате: ${currentRoomPlayers}`;
     }
 
-    function applyIncomingGameState(incomingState) {
+    function applyIncomingGameState(incomingState, animateFromPrev = true) {
+      const prevPieces = animateFromPrev && Array.isArray(state.pieces) ? state.pieces : [];
       const initial = createInitialState();
       const incoming = incomingState && typeof incomingState === "object" ? incomingState : {};
       const isResetState = !Array.isArray(incoming.pieces) || !Array.isArray(incoming.eggs);
@@ -879,6 +1118,9 @@
         preferLeapPush: false
       };
       render();
+      if (animateFromPrev && !isResetState && prevPieces.length > 0) {
+        playTransitionVisuals(prevPieces, state.pieces);
+      }
     }
 
     function ensureSocket(onOpenCallback) {
@@ -937,7 +1179,7 @@
           closeLobby();
 
           if (data.state && typeof data.state === "object") {
-            applyIncomingGameState(data.state);
+            applyIncomingGameState(data.state, false);
           } else {
             state = createInitialState();
             render();
@@ -953,7 +1195,7 @@
         }
 
         if (data.type === "sync_state" || data.type === "reset_game" || data.type === "new_game") {
-          applyIncomingGameState(data.state);
+          applyIncomingGameState(data.state, data.type !== "reset_game" && data.type !== "new_game");
         }
       };
 
@@ -1405,7 +1647,7 @@
       checkEggWin();
     }
 
-    function endTurn() {
+    function finishLocalMove(prevPieces, burstInfo = null) {
       const justFinishedSide = state.turn;
       const incomingTurnSide = justFinishedSide === "top" ? "bot" : "top";
       state.selectedId = null;
@@ -1416,11 +1658,17 @@
       state.turn = incomingTurnSide;
       processEggsOnReturnTurn(justFinishedSide, incomingTurnSide);
       render();
+      playTransitionVisuals(prevPieces, state.pieces);
+      if (burstInfo) {
+        spawnBurstEffect(burstInfo.r, burstInfo.c, burstInfo.variant, burstInfo.glyph);
+      }
       sendStateToServer();
     }
 
     function executeAction(piece, act) {
+      const prevPieces = state.pieces.map(p => ({ ...p }));
       const meta = PIECE_META[piece.type];
+      let burstInfo = null;
 
       if (act.kind === "move") {
         if (pieceAt(act.r, act.c)) return;
@@ -1431,6 +1679,7 @@
         piece.c = act.c;
         if (riftAt(act.r, act.c)) {
           removePieceById(piece.id);
+          burstInfo = { r: act.r, c: act.c, variant: "rift", glyph: "🕳" };
           log(`🕳️💥 ${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) шагнул в разлом на (${act.r + 1}, ${act.c + 1}) и провалился!`);
         } else {
           log(`${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) пошёл на (${act.r + 1}, ${act.c + 1}).`);
@@ -1447,6 +1696,7 @@
         piece.guardC = null;
         piece.r = targetR;
         piece.c = targetC;
+        burstInfo = { r: targetR, c: targetC, variant: "eat", glyph: "🐺" };
         log(`🐺 Четырёхлапые провели «Охоту стаей», сожрали фигуру «${targetName}» и заняли клетку (${targetR + 1}, ${targetC + 1})!`);
       } else if (act.kind === "push1" || act.kind === "push2") {
         const target = pieceAt(act.r, act.c);
@@ -1458,6 +1708,7 @@
           piece.r = oldR;
           piece.c = oldC;
         }
+        burstInfo = { r: oldR, c: oldC, variant: "push", glyph: "💥" };
         log(`${meta.name} толкнул ${PIECE_META[target.type].name} на ${act.pushDist} кл. и занял клетку (${oldR + 1}, ${oldC + 1}).`);
       } else if (act.kind === "charge") {
         const target = pieceAt(act.r, act.c);
@@ -1468,6 +1719,7 @@
           piece.r = oldR;
           piece.c = oldC;
         }
+        burstInfo = { r: oldR, c: oldC, variant: "push", glyph: "⚡" };
         log(`${meta.name} провёл удар с разгоном и занял клетку (${oldR + 1}, ${oldC + 1})!`);
       } else if (act.kind === "leapPush") {
         const target = pieceAt(act.r, act.c);
@@ -1489,9 +1741,10 @@
           piece.r = oldR;
           piece.c = oldC;
         }
+        burstInfo = { r: oldR, c: oldC, variant: "leap", glyph: "🦅" };
       }
 
-      endTurn();
+      finishLocalMove(prevPieces, burstInfo);
     }
 
     function onCellClick(r, c) {
@@ -1503,13 +1756,14 @@
         const unguardOpts = getUnguardCellOptions(selected);
         const chosenCell = unguardOpts.find(o => o.r === r && o.c === c);
         if (chosenCell) {
+          const prevPieces = state.pieces.map(p => ({ ...p }));
           selected.r = chosenCell.r;
           selected.c = chosenCell.c;
           selected.guard = false;
           selected.guardR = null;
           selected.guardC = null;
           log(`🛡 Вожак (${selected.side === "top" ? "Синий" : "Золото"}) вышел из позы защитника и встал на клетку (${chosenCell.r + 1}, ${chosenCell.c + 1}).`);
-          endTurn();
+          finishLocalMove(prevPieces, { r: chosenCell.r, c: chosenCell.c, variant: "guard", glyph: "↩" });
           return;
         }
       }
@@ -1518,11 +1772,12 @@
         const guardOpts = getGuardCellOptions(selected);
         const chosenGuard = guardOpts.find(o => o.r === r && o.c === c);
         if (chosenGuard) {
+          const prevPieces = state.pieces.map(p => ({ ...p }));
           selected.guard = true;
           selected.guardR = chosenGuard.r;
           selected.guardC = chosenGuard.c;
           log(`🛡 Вожак (${selected.side === "top" ? "Синий" : "Золото"}) принял позу защитника на клетках (${selected.r + 1}, ${selected.c + 1}) и (${chosenGuard.r + 1}, ${chosenGuard.c + 1})!`);
-          endTurn();
+          finishLocalMove(prevPieces, { r: chosenGuard.r, c: chosenGuard.c, variant: "guard", glyph: "🛡" });
           return;
         }
       }
@@ -1531,6 +1786,7 @@
         const riftOpts = getRiftCellOptions(selected);
         const chosenRift = riftOpts.find(o => o.r === r && o.c === c);
         if (chosenRift) {
+          const prevPieces = state.pieces.map(p => ({ ...p }));
           state.rifts = (state.rifts || []).filter(rf => rf.ownerId !== selected.id);
           state.rifts.push({
             id: `${selected.id}-${Date.now()}`,
@@ -1540,7 +1796,7 @@
             c: chosenRift.c
           });
           log(`🕳️ Наземный (${selected.side === "top" ? "Синий" : "Золото"}) создал разлом на (${chosenRift.r + 1}, ${chosenRift.c + 1}).`);
-          endTurn();
+          finishLocalMove(prevPieces, { r: chosenRift.r, c: chosenRift.c, variant: "rift", glyph: "🕳" });
           return;
         }
       }
@@ -1701,8 +1957,10 @@
 
           if (p) {
             const meta = PIECE_META[p.type];
+            const animCls = pieceAnimClasses.get(p.id) || "";
+            const hiddenCls = hiddenPieceIds.has(p.id) ? " anim-hidden" : "";
             const el = document.createElement("div");
-            el.className = `piece ${p.side}` + (p.guard ? " guard-part" : "");
+            el.className = `piece ${p.side}` + (p.guard ? " guard-part" : "") + (animCls ? ` ${animCls}` : "") + hiddenCls;
 
             const img = document.createElement("img");
             img.className = "piece-img";
