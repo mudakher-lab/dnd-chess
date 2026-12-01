@@ -134,7 +134,7 @@
     }
     .egg-icon.lost { opacity: 0.2; filter: grayscale(1); }
     .egg-icon.egg-claimed-pulse {
-      animation: eggBadgePop 620ms cubic-bezier(0.22, 1, 0.36, 1);
+      animation: eggBadgePop 900ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes eggBadgePop {
       0% { transform: scale(1.55); filter: drop-shadow(0 0 8px rgba(88, 196, 136, 0.95)); }
@@ -178,7 +178,7 @@
       align-items: center;
       justify-content: center;
       transform: translate3d(0, 0, 0);
-      transition: transform 400ms cubic-bezier(0.2, 0.85, 0.25, 1), opacity 380ms ease-out;
+      transition: transform 680ms cubic-bezier(0.18, 0.88, 0.25, 1), opacity 640ms ease-out;
       will-change: transform, opacity;
       z-index: 12;
     }
@@ -207,7 +207,7 @@
       font-size: 20px;
       font-weight: 800;
       pointer-events: none;
-      animation: fxRing 580ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: fxRing 860ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
       z-index: 14;
     }
     .fx-burst.push {
@@ -258,10 +258,10 @@
       opacity: 0;
     }
     .piece.anim-guard-in {
-      animation: guardExpand 380ms cubic-bezier(0.2, 0.85, 0.25, 1);
+      animation: guardExpand 600ms cubic-bezier(0.18, 0.88, 0.25, 1);
     }
     .piece.anim-guard-out {
-      animation: guardCollapse 360ms cubic-bezier(0.2, 0.85, 0.25, 1);
+      animation: guardCollapse 580ms cubic-bezier(0.18, 0.88, 0.25, 1);
     }
     @keyframes guardExpand {
       0% { transform: scale(0.8); filter: brightness(1.45); }
@@ -922,7 +922,7 @@
       fxLayer.appendChild(burst);
       setTimeout(() => {
         burst.remove();
-      }, 600);
+      }, 880);
     }
 
     function animatePieceSlide(pieceSnapshot, fromR, fromC, toR, toC, options = {}) {
@@ -971,7 +971,7 @@
           hiddenPieceIds.delete(pieceSnapshot.id);
           render();
         }
-      }, 420);
+      }, 700);
     }
 
     function pulsePieceClass(pieceId, cls) {
@@ -982,7 +982,7 @@
           pieceAnimClasses.delete(pieceId);
           render();
         }
-      }, 400);
+      }, 620);
     }
 
     function triggerEggClaimVisuals(newlyTakenIndices) {
@@ -999,7 +999,7 @@
           recentlyClaimedEggIndices.delete(idx);
         }
         render();
-      }, 650);
+      }, 920);
     }
 
     function playTransitionVisuals(prevPieces, nextPieces, customEjections = [], newlyTakenEggs = []) {
