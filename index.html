@@ -241,28 +241,13 @@
       color: #e9fff2;
     }
     @keyframes fxRing {
-      0% {
-        opacity: 0.95;
-        transform: scale(0.35);
-      }
-      65% {
-        opacity: 0.9;
-        transform: scale(1.2);
-      }
-      100% {
-        opacity: 0;
-        transform: scale(1.48);
-      }
+      0% { opacity: 0.95; transform: scale(0.35); }
+      65% { opacity: 0.9; transform: scale(1.2); }
+      100% { opacity: 0; transform: scale(1.48); }
     }
-    .piece.anim-hidden {
-      opacity: 0;
-    }
-    .piece.anim-guard-in {
-      animation: guardExpand 600ms cubic-bezier(0.18, 0.88, 0.25, 1);
-    }
-    .piece.anim-guard-out {
-      animation: guardCollapse 580ms cubic-bezier(0.18, 0.88, 0.25, 1);
-    }
+    .piece.anim-hidden { opacity: 0; }
+    .piece.anim-guard-in { animation: guardExpand 600ms cubic-bezier(0.18, 0.88, 0.25, 1); }
+    .piece.anim-guard-out { animation: guardCollapse 580ms cubic-bezier(0.18, 0.88, 0.25, 1); }
     @keyframes guardExpand {
       0% { transform: scale(0.8); filter: brightness(1.45); }
       100% { transform: scale(1); filter: brightness(1); }
@@ -413,9 +398,7 @@
       padding: 16px;
       z-index: 100;
     }
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
     .modal-card {
       background: var(--panel);
       border: 1px solid #4c425c;
@@ -435,11 +418,7 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .modal-header h2 {
-      margin: 0;
-      font-size: 17px;
-      color: var(--accent);
-    }
+    .modal-header h2 { margin: 0; font-size: 17px; color: var(--accent); }
     .modal-body {
       padding: 16px 18px;
       overflow-y: auto;
@@ -456,30 +435,11 @@
       border-radius: 10px;
       padding: 12px 14px;
     }
-    .rule-section h3 {
-      margin: 0 0 6px;
-      font-size: 14.5px;
-      color: #ffe4b5;
-    }
-    .rule-section p, .rule-section ul {
-      margin: 0;
-      color: var(--muted);
-    }
-    .rule-section ul {
-      padding-left: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .rule-section strong {
-      color: var(--text);
-    }
-    .piece-rule-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-      margin-top: 6px;
-    }
+    .rule-section h3 { margin: 0 0 6px; font-size: 14.5px; color: #ffe4b5; }
+    .rule-section p, .rule-section ul { margin: 0; color: var(--muted); }
+    .rule-section ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+    .rule-section strong { color: var(--text); }
+    .piece-rule-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 6px; }
     .piece-rule-item {
       display: flex;
       align-items: flex-start;
@@ -489,12 +449,7 @@
       background: rgba(20, 18, 24, 0.55);
       border: 1px solid #362f42;
     }
-    .piece-rule-item img {
-      width: 36px;
-      height: 36px;
-      object-fit: contain;
-      flex-shrink: 0;
-    }
+    .piece-rule-item img { width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
     .modal-footer {
       padding: 12px 18px;
       border-top: 1px solid #362f42;
@@ -513,11 +468,7 @@
       flex-direction: column;
       gap: 16px;
     }
-    .lobby-card h2 {
-      margin: 0;
-      font-size: 20px;
-      color: var(--accent);
-    }
+    .lobby-card h2 { margin: 0; font-size: 20px; color: var(--accent); }
     .lobby-box {
       background: var(--panel-2);
       border: 1px solid #3c344a;
@@ -527,11 +478,7 @@
       flex-direction: column;
       gap: 10px;
     }
-    .lobby-box h3 {
-      margin: 0;
-      font-size: 14.5px;
-      color: #ffe4b5;
-    }
+    .lobby-box h3 { margin: 0; font-size: 14.5px; color: #ffe4b5; }
     .room-row {
       display: flex;
       align-items: center;
@@ -542,38 +489,13 @@
       background: rgba(20, 18, 24, 0.6);
       border: 1px solid #3a3248;
     }
-    .room-row-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .room-row-title {
-      font-weight: 700;
-      font-size: 13.5px;
-      color: var(--text);
-    }
-    .room-row-meta {
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    @media (max-width: 500px) {
-      .form-grid { grid-template-columns: 1fr; }
-    }
-    .form-field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-    .form-field input, .form-field select {
-      width: 100%;
-    }
+    .room-row-info { display: flex; flex-direction: column; gap: 2px; }
+    .room-row-title { font-weight: 700; font-size: 13.5px; color: var(--text); }
+    .room-row-meta { font-size: 12px; color: var(--muted); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 500px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+    .form-field input, .form-field select { width: 100%; }
   </style>
 </head>
 <body>
@@ -785,26 +707,11 @@
         bot: "./assets/egg_top.png"
       },
       pieces: {
-        leader: {
-          top: "./assets/leader_top.png",
-          bot: "./assets/leader_bot.png"
-        },
-        shaman: {
-          top: "./assets/shaman_top.png",
-          bot: "./assets/shaman_bot.png"
-        },
-        bird: {
-          top: "./assets/bird_top.png",
-          bot: "./assets/bird_bot.png"
-        },
-        ground: {
-          top: "./assets/ground_top.png",
-          bot: "./assets/ground_bot.png"
-        },
-        quad: {
-          top: "./assets/quad_top.png",
-          bot: "./assets/quad_bot.png"
-        }
+        leader: { top: "./assets/leader_top.png", bot: "./assets/leader_bot.png" },
+        shaman: { top: "./assets/shaman_top.png", bot: "./assets/shaman_bot.png" },
+        bird:   { top: "./assets/bird_top.png",   bot: "./assets/bird_bot.png" },
+        ground: { top: "./assets/ground_top.png", bot: "./assets/ground_bot.png" },
+        quad:   { top: "./assets/quad_top.png",   bot: "./assets/quad_bot.png" }
       }
     };
 
@@ -816,15 +723,47 @@
       quad:   { name: "Четырёхлапы", sym: "⊓", tag: "Четырёхлапы", desc: "1 клетка вперёд или вбок (назад ходить и толкать не может). Толкает на 1 клетку. «Охота стаей»: если рядом с целью в радиусе 1 клетки есть 2 ваших Четырёхлапых, цель съедается и вы встаёте на её место." }
     };
 
+    const STORAGE_KEY = "dnd_chess_session_v1";
+
+    function loadSavedSession() {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveSession(patch = {}) {
+      try {
+        const prev = loadSavedSession() || {};
+        const next = {
+          clientId: prev.clientId || (`c_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),
+          room: joinedRoomId,
+          pin: pendingJoin ? pendingJoin.pin : (prev.pin || ""),
+          side: mySide,
+          ...prev,
+          ...patch
+        };
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        return next;
+      } catch {
+        return null;
+      }
+    }
+
+    const savedSession = saveSession();
+    let clientId = savedSession && savedSession.clientId ? savedSession.clientId : `c_${Date.now()}`;
+
     let state = {};
     let mySide = "bot";
     let joinedRoomId = null;
     let currentRoomLocked = false;
     let currentRoomPlayers = 0;
     let latestRooms = [];
-    let selectedLockedRoomName = null;
     let pendingJoin = null;
     let ws = null;
+    let reconnectTimer = null;
 
     let hiddenPieceIds = new Set();
     let pieceAnimClasses = new Map();
@@ -920,9 +859,7 @@
       burst.style.top = `${pos.y}px`;
       burst.textContent = glyph || "";
       fxLayer.appendChild(burst);
-      setTimeout(() => {
-        burst.remove();
-      }, 880);
+      setTimeout(() => burst.remove(), 880);
     }
 
     function animatePieceSlide(pieceSnapshot, fromR, fromC, toR, toC, options = {}) {
@@ -941,9 +878,7 @@
       mover.style.left = `${-size / 2}px`;
       mover.style.top = `${-size / 2}px`;
       mover.style.transform = `translate3d(${fromPos.x}px, ${fromPos.y}px, 0) scale(${options.startScale || 1})`;
-      if (options.fadeOut) {
-        mover.style.opacity = "1";
-      }
+      if (options.fadeOut) mover.style.opacity = "1";
 
       const img = document.createElement("img");
       img.src = ASSET_PATHS.pieces[pieceSnapshot.type]?.[pieceSnapshot.side] || "";
@@ -959,9 +894,7 @@
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           mover.style.transform = `translate3d(${toPos.x}px, ${toPos.y}px, 0) scale(${options.endScale || 1})`;
-          if (options.fadeOut) {
-            mover.style.opacity = "0";
-          }
+          if (options.fadeOut) mover.style.opacity = "0";
         });
       });
 
@@ -1101,7 +1034,6 @@
         joinBtn.addEventListener("click", () => {
           const sideVal = document.getElementById("lobbySideSelect").value;
           if (r.locked) {
-            selectedLockedRoomName = r.name;
             const pinWrap = document.getElementById("lobbyJoinPinWrap");
             const pinLabel = document.getElementById("lobbyJoinPinLabel");
             const pinInput = document.getElementById("lobbyJoinPinInput");
@@ -1116,7 +1048,6 @@
             document.getElementById("lobbyError").textContent = "";
             joinRoom(r.name, typedPin, sideVal);
           } else {
-            selectedLockedRoomName = null;
             document.getElementById("lobbyJoinPinWrap").style.display = "none";
             document.getElementById("lobbyError").textContent = "";
             joinRoom(r.name, "", sideVal);
@@ -1182,7 +1113,43 @@
       }
     }
 
-    function ensureSocket(onOpenCallback) {
+    function sendJoinPayload(socket) {
+      const target = pendingJoin || {
+        room: joinedRoomId,
+        pin: (loadSavedSession() && loadSavedSession().pin) || "",
+        side: mySide || "bot"
+      };
+      if (!target || !target.room || !socket || socket.readyState !== WebSocket.OPEN) return;
+      socket.send(JSON.stringify({
+        type: "join_room",
+        room: target.room,
+        pin: target.pin || "",
+        preferredSide: target.side || "bot",
+        clientId
+      }));
+    }
+
+    function scheduleReconnect() {
+      if (reconnectTimer) return;
+      reconnectTimer = setInterval(() => {
+        if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+          clearInterval(reconnectTimer);
+          reconnectTimer = null;
+          return;
+        }
+        ensureSocket();
+      }, 1500);
+    }
+
+    function ensureSocket(onOpenCallback, forceFresh = false) {
+      if (forceFresh && ws) {
+        try {
+          ws.onclose = null;
+          ws.close();
+        } catch {}
+        ws = null;
+      }
+
       if (ws && ws.readyState === WebSocket.OPEN) {
         if (onOpenCallback) onOpenCallback();
         return;
@@ -1201,6 +1168,13 @@
       ws = new WebSocket(url);
 
       ws.onopen = () => {
+        if (reconnectTimer) {
+          clearInterval(reconnectTimer);
+          reconnectTimer = null;
+        }
+        if (joinedRoomId || pendingJoin) {
+          sendJoinPayload(ws);
+        }
         if (onOpenCallback) onOpenCallback();
       };
 
@@ -1220,6 +1194,9 @@
         if (data.type === "join_error") {
           const msg = data.message || "Ошибка входа в комнату.";
           document.getElementById("lobbyError").textContent = msg;
+          saveSession({ room: null, pin: "" });
+          joinedRoomId = null;
+          pendingJoin = null;
           openLobby();
           return;
         }
@@ -1228,12 +1205,17 @@
           document.getElementById("lobbyError").textContent = "";
           document.getElementById("lobbyJoinPinInput").value = "";
           document.getElementById("lobbyJoinPinWrap").style.display = "none";
-          selectedLockedRoomName = null;
 
           joinedRoomId = data.room;
           currentRoomLocked = Boolean(data.locked);
           currentRoomPlayers = Number(data.players) || 1;
           mySide = data.assignedSide || (pendingJoin ? pendingJoin.side : "bot");
+          if (data.clientId) clientId = data.clientId;
+
+          const activePin = pendingJoin ? pendingJoin.pin : ((loadSavedSession() && loadSavedSession().pin) || "");
+          pendingJoin = { room: joinedRoomId, pin: activePin, side: mySide };
+          saveSession({ clientId, room: joinedRoomId, pin: activePin, side: mySide });
+
           updateNetStatusText();
           closeLobby();
 
@@ -1259,7 +1241,10 @@
       };
 
       ws.onclose = () => {
-        document.getElementById("netStatus").textContent = "Нет связи с сервером (запустите server.js и обновите страницу)";
+        document.getElementById("netStatus").textContent = joinedRoomId
+          ? `Связь прервана — переподключение к комнате «${joinedRoomId}»...`
+          : "Нет связи с сервером — переподключение...";
+        scheduleReconnect();
       };
     }
 
@@ -1275,14 +1260,10 @@
         pin: String(pin || "").trim(),
         side: preferredSide || "bot"
       };
+      saveSession({ clientId, room: pendingJoin.room, pin: pendingJoin.pin, side: pendingJoin.side });
 
       ensureSocket(() => {
-        ws.send(JSON.stringify({
-          type: "join_room",
-          room: pendingJoin.room,
-          pin: pendingJoin.pin,
-          preferredSide: pendingJoin.side
-        }));
+        sendJoinPayload(ws);
       });
     }
 
@@ -1302,6 +1283,28 @@
         state: cleanState
       }));
     }
+
+    function handleReturnToApp() {
+      if (!joinedRoomId && !pendingJoin) return;
+      const needFresh = !ws || ws.readyState !== WebSocket.OPEN;
+      ensureSocket(() => {
+        sendJoinPayload(ws);
+      }, needFresh);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        handleReturnToApp();
+      }
+    });
+
+    window.addEventListener("online", () => {
+      handleReturnToApp();
+    });
+
+    window.addEventListener("pageshow", () => {
+      handleReturnToApp();
+    });
 
     function isMyTurn() {
       return Boolean(joinedRoomId) && !state.winner && (mySide === "top" || mySide === "bot") && state.turn === mySide;
@@ -1440,12 +1443,8 @@
 
       const nr = target.r + dr;
       const nc = target.c + dc;
-      if (!inBounds(nr, nc)) {
-        return true;
-      }
-      if (riftAt(nr, nc)) {
-        return true;
-      }
+      if (!inBounds(nr, nc)) return true;
+      if (riftAt(nr, nc)) return true;
       const occ = pieceAt(nr, nc);
       return !occ || occ.id === target.id;
     }
@@ -1455,8 +1454,7 @@
       const fwd = forwardDir(p.side);
 
       const tryPushTarget = (target, targetR, targetC, dr, dc, dist, kind) => {
-        if (!target) return;
-        if (target.side === p.side) return;
+        if (!target || target.side === p.side) return;
         if (kind === "leapPush") {
           if (target.type === "leader") return;
           const leap = findLeapDestination(target, targetR, targetC, dr, dc);
@@ -1476,9 +1474,7 @@
           return;
         }
 
-        if (target.type === "leader" && target.guard) {
-          if (!canPushLeaderInGuard(target, p.side)) return;
-        }
+        if (target.type === "leader" && target.guard && !canPushLeaderInGuard(target, p.side)) return;
         if (!canTargetActuallyMove(target, dr, dc)) return;
 
         moves.push({ r: targetR, c: targetC, kind, pushDr: dr, pushDc: dc, pushDist: dist });
@@ -1498,11 +1494,8 @@
               seen.add(key);
               if (!inBounds(nr, nc)) continue;
               const occ = pieceAt(nr, nc);
-              if (!occ) {
-                moves.push({ r: nr, c: nc, kind: "move" });
-              } else if (occ.side !== p.side) {
-                tryPushTarget(occ, nr, nc, dr, dc, 1, "push1");
-              }
+              if (!occ) moves.push({ r: nr, c: nc, kind: "move" });
+              else if (occ.side !== p.side) tryPushTarget(occ, nr, nc, dr, dc, 1, "push1");
             }
           }
         }
@@ -1514,9 +1507,8 @@
             const nc = p.c + dc * step;
             if (!inBounds(nr, nc)) break;
             const occ = pieceAt(nr, nc);
-            if (!occ) {
-              moves.push({ r: nr, c: nc, kind: "move" });
-            } else {
+            if (!occ) moves.push({ r: nr, c: nc, kind: "move" });
+            else {
               tryPushTarget(occ, nr, nc, dr, dc, 2, "push2");
               break;
             }
@@ -1530,19 +1522,14 @@
             const nc = p.c + dc * step;
             if (!inBounds(nr, nc)) break;
             const occ = pieceAt(nr, nc);
-            if (!occ) {
-              moves.push({ r: nr, c: nc, kind: "move" });
-            } else if (occ.side !== p.side) {
+            if (!occ) moves.push({ r: nr, c: nc, kind: "move" });
+            else if (occ.side !== p.side) {
               const leap = findLeapDestination(occ, nr, nc, dr, dc);
               if (state.preferLeapPush) {
-                if (leap) {
-                  tryPushTarget(occ, nr, nc, dr, dc, 1, "leapPush");
-                }
+                if (leap) tryPushTarget(occ, nr, nc, dr, dc, 1, "leapPush");
               } else {
                 tryPushTarget(occ, nr, nc, dr, dc, 1, "push1");
-                if (leap) {
-                  tryPushTarget(occ, nr, nc, dr, dc, 1, "leapPush");
-                }
+                if (leap) tryPushTarget(occ, nr, nc, dr, dc, 1, "leapPush");
               }
             }
           }
@@ -1555,9 +1542,8 @@
             const nc = p.c + dc * step;
             if (!inBounds(nr, nc)) break;
             const occ = pieceAt(nr, nc);
-            if (!occ) {
-              moves.push({ r: nr, c: nc, kind: "move" });
-            } else {
+            if (!occ) moves.push({ r: nr, c: nc, kind: "move" });
+            else {
               tryPushTarget(occ, nr, nc, dr, dc, 1, "charge");
               break;
             }
@@ -1569,11 +1555,8 @@
           const nc = p.c + dc;
           if (!inBounds(nr, nc)) continue;
           const occ = pieceAt(nr, nc);
-          if (!occ) {
-            moves.push({ r: nr, c: nc, kind: "move" });
-          } else if (occ.side !== p.side) {
-            tryPushTarget(occ, nr, nc, dr, dc, 1, "charge");
-          }
+          if (!occ) moves.push({ r: nr, c: nc, kind: "move" });
+          else if (occ.side !== p.side) tryPushTarget(occ, nr, nc, dr, dc, 1, "charge");
         }
       } else if (p.type === "quad") {
         const dirs = [[fwd, 0], [0, -1], [0, 1]];
@@ -1582,23 +1565,15 @@
           const nc = p.c + dc;
           if (!inBounds(nr, nc)) continue;
           const occ = pieceAt(nr, nc);
-          if (!occ) {
-            moves.push({ r: nr, c: nc, kind: "move" });
-          } else {
-            tryPushTarget(occ, nr, nc, dr, dc, 1, "push1");
-          }
+          if (!occ) moves.push({ r: nr, c: nc, kind: "move" });
+          else tryPushTarget(occ, nr, nc, dr, dc, 1, "push1");
         }
         for (const hunt of getPackHuntTargets(p)) {
           moves.push(hunt);
         }
       }
 
-      return moves.filter(m => {
-        if (m.kind === "move") {
-          return !pieceAt(m.r, m.c);
-        }
-        return true;
-      });
+      return moves.filter(m => m.kind !== "move" || !pieceAt(m.r, m.c));
     }
 
     function removePieceById(pieceId) {
@@ -1615,37 +1590,19 @@
           const nr2 = r2 + dr, nc2 = c2 + dc;
           if (!inBounds(nr1, nc1) || !inBounds(nr2, nc2)) {
             removePieceById(target.id);
-            ejectionsOut.push({
-              piece: snap,
-              fromR: r1,
-              fromC: c1,
-              toR: nr1,
-              toC: nc1,
-              variant: "push",
-              glyph: "💥"
-            });
+            ejectionsOut.push({ piece: snap, fromR: r1, fromC: c1, toR: nr1, toC: nc1, variant: "push", glyph: "💥" });
             log(`💥 Вожак в позе защитника скинут за пределы поля!`);
             return;
           }
           if (riftAt(nr1, nc1) || riftAt(nr2, nc2)) {
             removePieceById(target.id);
-            ejectionsOut.push({
-              piece: snap,
-              fromR: r1,
-              fromC: c1,
-              toR: nr1,
-              toC: nc1,
-              variant: "rift",
-              glyph: "🕳"
-            });
+            ejectionsOut.push({ piece: snap, fromR: r1, fromC: c1, toR: nr1, toC: nc1, variant: "rift", glyph: "🕳" });
             log(`🕳️💥 Вожак в позе защитника провалился в разлом!`);
             return;
           }
           const occ1 = pieceAt(nr1, nc1);
           const occ2 = pieceAt(nr2, nc2);
-          if ((occ1 && occ1.id !== target.id) || (occ2 && occ2.id !== target.id)) {
-            break;
-          }
+          if ((occ1 && occ1.id !== target.id) || (occ2 && occ2.id !== target.id)) break;
           r1 = nr1; c1 = nc1;
           r2 = nr2; c2 = nc2;
         }
@@ -1661,35 +1618,17 @@
         const nextC = curC + dc;
         if (!inBounds(nextR, nextC)) {
           removePieceById(target.id);
-          ejectionsOut.push({
-            piece: snap,
-            fromR: curR,
-            fromC: curC,
-            toR: nextR,
-            toC: nextC,
-            variant: "push",
-            glyph: "💥"
-          });
+          ejectionsOut.push({ piece: snap, fromR: curR, fromC: curC, toR: nextR, toC: nextC, variant: "push", glyph: "💥" });
           log(`💥 ${PIECE_META[target.type].name} скинут за пределы поля!`);
           return;
         }
         if (riftAt(nextR, nextC)) {
           removePieceById(target.id);
-          ejectionsOut.push({
-            piece: snap,
-            fromR: curR,
-            fromC: curC,
-            toR: nextR,
-            toC: nextC,
-            variant: "rift",
-            glyph: "🕳"
-          });
+          ejectionsOut.push({ piece: snap, fromR: curR, fromC: curC, toR: nextR, toC: nextC, variant: "rift", glyph: "🕳" });
           log(`🕳️💥 ${PIECE_META[target.type].name} провалился в разлом!`);
           return;
         }
-        if (pieceAt(nextR, nextC)) {
-          break;
-        }
+        if (pieceAt(nextR, nextC)) break;
         curR = nextR;
         curC = nextC;
       }
@@ -1733,11 +1672,7 @@
         if (egg.taken || egg.owner === justFinishedSide) continue;
         const p = pieceAt(egg.r, egg.c);
         if (p && p.side === justFinishedSide) {
-          remaining.push({
-            eggIndex: idx,
-            side: justFinishedSide,
-            pieceId: p.id
-          });
+          remaining.push({ eggIndex: idx, side: justFinishedSide, pieceId: p.id });
         }
       }
 
@@ -1780,15 +1715,7 @@
         if (riftAt(act.r, act.c)) {
           const snap = { ...piece };
           removePieceById(piece.id);
-          ejections.push({
-            piece: snap,
-            fromR: act.r,
-            fromC: act.c,
-            toR: act.r,
-            toC: act.c,
-            variant: "rift",
-            glyph: "🕳"
-          });
+          ejections.push({ piece: snap, fromR: act.r, fromC: act.c, toR: act.r, toC: act.c, variant: "rift", glyph: "🕳" });
           log(`🕳️💥 ${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) шагнул в разлом на (${act.r + 1}, ${act.c + 1}) и провалился!`);
         } else {
           log(`${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) пошёл на (${act.r + 1}, ${act.c + 1}).`);
@@ -1810,13 +1737,9 @@
       } else if (act.kind === "push1" || act.kind === "push2") {
         const target = pieceAt(act.r, act.c);
         if (!target || target.id === piece.id) return;
-        const oldR = act.r;
-        const oldC = act.c;
+        const oldR = act.r, oldC = act.c;
         applyPush(target, act.pushDr, act.pushDc, act.pushDist, ejections);
-        if (!pieceAt(oldR, oldC)) {
-          piece.r = oldR;
-          piece.c = oldC;
-        }
+        if (!pieceAt(oldR, oldC)) { piece.r = oldR; piece.c = oldC; }
         burstInfo = { r: oldR, c: oldC, variant: "push", glyph: "💥" };
         log(`${meta.name} толкнул ${PIECE_META[target.type].name} на ${act.pushDist} кл. и занял клетку (${oldR + 1}, ${oldC + 1}).`);
       } else if (act.kind === "charge") {
@@ -1824,10 +1747,7 @@
         if (!target || target.id === piece.id) return;
         const oldR = act.r, oldC = act.c;
         applyPush(target, act.pushDr, act.pushDc, 1, ejections);
-        if (!pieceAt(oldR, oldC)) {
-          piece.r = oldR;
-          piece.c = oldC;
-        }
+        if (!pieceAt(oldR, oldC)) { piece.r = oldR; piece.c = oldC; }
         burstInfo = { r: oldR, c: oldC, variant: "push", glyph: "⚡" };
         log(`${meta.name} провёл удар с разгоном и занял клетку (${oldR + 1}, ${oldC + 1})!`);
       } else if (act.kind === "leapPush") {
@@ -1838,38 +1758,19 @@
         if (act.outOfBounds) {
           const snap = { ...target };
           removePieceById(target.id);
-          ejections.push({
-            piece: snap,
-            fromR: oldR,
-            fromC: oldC,
-            toR: act.landR,
-            toC: act.landC,
-            variant: "leap",
-            glyph: "🦅"
-          });
+          ejections.push({ piece: snap, fromR: oldR, fromC: oldC, toR: act.landR, toC: act.landC, variant: "leap", glyph: "🦅" });
           log(`🦅 Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» за пределы поля и выбыл! Птица заняла (${oldR + 1}, ${oldC + 1}).`);
         } else if (act.fellInRift) {
           const snap = { ...target };
           removePieceById(target.id);
-          ejections.push({
-            piece: snap,
-            fromR: oldR,
-            fromC: oldC,
-            toR: act.landR,
-            toC: act.landC,
-            variant: "rift",
-            glyph: "🕳"
-          });
+          ejections.push({ piece: snap, fromR: oldR, fromC: oldC, toR: act.landR, toC: act.landC, variant: "rift", glyph: "🕳" });
           log(`🦅🕳️ Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» прямо в разлом на (${act.landR + 1}, ${act.landC + 1}) и провалился! Птица заняла (${oldR + 1}, ${oldC + 1}).`);
         } else {
           target.r = act.landR;
           target.c = act.landC;
           log(`🦅 Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» на (${act.landR + 1}, ${act.landC + 1}), а Птица заняла (${oldR + 1}, ${oldC + 1}).`);
         }
-        if (!pieceAt(oldR, oldC)) {
-          piece.r = oldR;
-          piece.c = oldC;
-        }
+        if (!pieceAt(oldR, oldC)) { piece.r = oldR; piece.c = oldC; }
         burstInfo = { r: oldR, c: oldC, variant: "leap", glyph: "🦅" };
       }
 
@@ -1882,8 +1783,7 @@
       const selected = state.pieces.find(p => p.id === state.selectedId);
 
       if (selected && selected.type === "leader" && state.selectingUnguardCell) {
-        const unguardOpts = getUnguardCellOptions(selected);
-        const chosenCell = unguardOpts.find(o => o.r === r && o.c === c);
+        const chosenCell = getUnguardCellOptions(selected).find(o => o.r === r && o.c === c);
         if (chosenCell) {
           const prevPieces = state.pieces.map(p => ({ ...p }));
           selected.r = chosenCell.r;
@@ -1898,8 +1798,7 @@
       }
 
       if (selected && selected.type === "leader" && state.selectingGuardCell) {
-        const guardOpts = getGuardCellOptions(selected);
-        const chosenGuard = guardOpts.find(o => o.r === r && o.c === c);
+        const chosenGuard = getGuardCellOptions(selected).find(o => o.r === r && o.c === c);
         if (chosenGuard) {
           const prevPieces = state.pieces.map(p => ({ ...p }));
           selected.guard = true;
@@ -1912,8 +1811,7 @@
       }
 
       if (selected && selected.type === "ground" && state.selectingRiftCell) {
-        const riftOpts = getRiftCellOptions(selected);
-        const chosenRift = riftOpts.find(o => o.r === r && o.c === c);
+        const chosenRift = getRiftCellOptions(selected).find(o => o.r === r && o.c === c);
         if (chosenRift) {
           const prevPieces = state.pieces.map(p => ({ ...p }));
           state.rifts = (state.rifts || []).filter(rf => rf.ownerId !== selected.id);
@@ -1931,8 +1829,7 @@
       }
 
       if (selected && !state.selectingGuardCell && !state.selectingUnguardCell && !state.selectingRiftCell) {
-        const actions = getActionsForPiece(selected);
-        const matching = actions.filter(a => a.r === r && a.c === c);
+        const matching = getActionsForPiece(selected).filter(a => a.r === r && a.c === c);
         if (matching.length > 0) {
           const huntAct = matching.find(a => a.kind === "packHunt");
           let chosen = huntAct || matching[0];
@@ -1952,17 +1849,13 @@
 
       if (clickedPiece && clickedPiece.side === state.turn && clickedPiece.side === mySide) {
         state.selectedId = clickedPiece.id;
-        state.selectingGuardCell = false;
-        state.selectingUnguardCell = false;
-        state.selectingRiftCell = false;
-        state.preferLeapPush = false;
       } else {
         state.selectedId = null;
-        state.selectingGuardCell = false;
-        state.selectingUnguardCell = false;
-        state.selectingRiftCell = false;
-        state.preferLeapPush = false;
       }
+      state.selectingGuardCell = false;
+      state.selectingUnguardCell = false;
+      state.selectingRiftCell = false;
+      state.preferLeapPush = false;
       render();
     }
 
@@ -1992,13 +1885,9 @@
       const canAct = isMyTurn();
       const badge = document.getElementById("turnBadge");
       const turnSideText = state.turn === "top" ? "Верхняя сторона (Синяя)" : "Нижняя сторона (Золото)";
-      if (!joinedRoomId) {
-        badge.textContent = "Выберите комнату";
-      } else if (mySide === "spectator") {
-        badge.textContent = `Наблюдатель • ${turnSideText}`;
-      } else {
-        badge.textContent = canAct ? `Ваш ход (${turnSideText})` : `Ход соперника: ${turnSideText}`;
-      }
+      if (!joinedRoomId) badge.textContent = "Выберите комнату";
+      else if (mySide === "spectator") badge.textContent = `Наблюдатель • ${turnSideText}`;
+      else badge.textContent = canAct ? `Ваш ход (${turnSideText})` : `Ход соперника: ${turnSideText}`;
       badge.className = "turn-badge " + (state.turn === "top" ? "turn-top" : "turn-bot");
 
       renderEggsBar("topEggs", "top");
@@ -2065,17 +1954,11 @@
             const hasHunt = cellActs.some(a => a.kind === "packHunt");
             const hasLeap = cellActs.some(a => a.kind === "leapPush");
             const hasNormalPush = cellActs.some(a => a.kind !== "move" && a.kind !== "leapPush");
-            if (hasHunt) {
-              cell.classList.add("push-hint");
-            } else if (state.preferLeapPush && hasLeap) {
-              cell.classList.add("leap-hint");
-            } else if (!state.preferLeapPush && hasNormalPush) {
-              cell.classList.add("push-hint");
-            } else if (hasLeap) {
-              cell.classList.add("leap-hint");
-            } else {
-              cell.classList.add("move-hint");
-            }
+            if (hasHunt) cell.classList.add("push-hint");
+            else if (state.preferLeapPush && hasLeap) cell.classList.add("leap-hint");
+            else if (!state.preferLeapPush && hasNormalPush) cell.classList.add("push-hint");
+            else if (hasLeap) cell.classList.add("leap-hint");
+            else cell.classList.add("move-hint");
           }
 
           if (guardOpts.some(o => o.r === r && o.c === c) || unguardOpts.some(o => o.r === r && o.c === c)) {
@@ -2213,19 +2096,11 @@
     });
 
     const rulesModal = document.getElementById("rulesModal");
-    document.getElementById("btnRules").addEventListener("click", () => {
-      rulesModal.classList.add("open");
-    });
-    document.getElementById("btnCloseRulesTop").addEventListener("click", () => {
-      rulesModal.classList.remove("open");
-    });
-    document.getElementById("btnCloseRulesBottom").addEventListener("click", () => {
-      rulesModal.classList.remove("open");
-    });
+    document.getElementById("btnRules").addEventListener("click", () => rulesModal.classList.add("open"));
+    document.getElementById("btnCloseRulesTop").addEventListener("click", () => rulesModal.classList.remove("open"));
+    document.getElementById("btnCloseRulesBottom").addEventListener("click", () => rulesModal.classList.remove("open"));
     rulesModal.addEventListener("click", (e) => {
-      if (e.target === rulesModal) {
-        rulesModal.classList.remove("open");
-      }
+      if (e.target === rulesModal) rulesModal.classList.remove("open");
     });
 
     document.getElementById("btnGuard").addEventListener("click", () => {
@@ -2293,6 +2168,15 @@
         }));
       }
     });
+
+    if (savedSession && savedSession.room) {
+      pendingJoin = {
+        room: savedSession.room,
+        pin: savedSession.pin || "",
+        side: savedSession.side || "bot"
+      };
+      mySide = savedSession.side || "bot";
+    }
 
     state = createInitialState();
     updateNetStatusText();
