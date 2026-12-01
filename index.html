@@ -51,7 +51,7 @@
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid #453c54;
-      padding: 6px 10px;
+      padding: 7px 11px;
       border-radius: 8px;
       font-size: 13px;
     }
@@ -86,6 +86,12 @@
     button.active-mode { border-color: var(--guard-hint); color: var(--guard-hint); }
     button.active-leap { border-color: var(--leap); color: var(--leap); background: rgba(192, 132, 252, 0.14); }
     button.active-rift { border-color: var(--rift); color: #fdba74; background: rgba(249, 115, 22, 0.18); }
+    button.btn-primary {
+      border-color: var(--ok);
+      color: #dcffec;
+      background: rgba(88, 196, 136, 0.18);
+      font-weight: 600;
+    }
     button.btn-rules {
       border-color: var(--accent);
       color: #ffe7bf;
@@ -252,25 +258,6 @@
     }
     .card h2 { margin: 0 0 8px; font-size: 15px; color: var(--accent); }
     .muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
-    .rooms-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .room-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--panel-2);
-      border: 1px solid #453c54;
-      color: var(--text);
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .room-chip:hover { border-color: var(--accent); }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .log {
       max-height: 240px;
@@ -299,7 +286,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(10, 8, 14, 0.78);
+      background: rgba(10, 8, 14, 0.82);
       display: none;
       align-items: center;
       justify-content: center;
@@ -394,6 +381,79 @@
       display: flex;
       justify-content: flex-end;
     }
+    .lobby-card {
+      background: var(--panel);
+      border: 1px solid #4c425c;
+      border-radius: 16px;
+      max-width: 540px;
+      width: 100%;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .lobby-card h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--accent);
+    }
+    .lobby-box {
+      background: var(--panel-2);
+      border: 1px solid #3c344a;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lobby-box h3 {
+      margin: 0;
+      font-size: 14.5px;
+      color: #ffe4b5;
+    }
+    .room-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(20, 18, 24, 0.6);
+      border: 1px solid #3a3248;
+    }
+    .room-row-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .room-row-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .room-row-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 500px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .form-field input, .form-field select {
+      width: 100%;
+    }
   </style>
 </head>
 <body>
@@ -404,17 +464,8 @@
     </div>
 
     <div class="net-bar">
+      <button id="btnOpenLobby" type="button">🚪 Выбор / создание комнаты</button>
       <button id="btnRules" class="btn-rules" type="button">📖 Правила игры</button>
-      <label>Комната: <input id="roomInput" value="ROOM1" style="width:90px;" /></label>
-      <label>Код: <input id="roomPinInput" type="password" placeholder="необязательно" style="width:95px;" /></label>
-      <label>Сторона:
-        <select id="sideSelect">
-          <option value="bot">Золото (Низ)</option>
-          <option value="top">Синяя (Верх)</option>
-        </select>
-      </label>
-      <button id="btnJoin">Войти в комнату</button>
-      <span id="roomError" class="room-error"></span>
       <span id="turnBadge" class="turn-badge turn-bot">Ход: Нижняя сторона (Золото)</span>
       <button id="btnReset">Новая игра</button>
     </div>
@@ -435,12 +486,6 @@
     </div>
 
     <div class="sidebar">
-      <div class="card">
-        <h2>Активные комнаты</h2>
-        <div class="muted">Нажмите на комнату, чтобы подставить название. Если есть замок — введите код.</div>
-        <div id="roomsList" class="rooms-list"><span class="muted">Загрузка списка...</span></div>
-      </div>
-
       <div class="card" id="infoCard">
         <h2>Выбранная фигура</h2>
         <div id="pieceInfo" class="muted">Кликните на свою фигуру, чтобы увидеть ходы и действия.</div>
@@ -468,6 +513,52 @@
         <h2>Журнал событий</h2>
         <div id="log" class="log"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Экран выбора и создания комнат при входе -->
+  <div id="lobbyModal" class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle">
+    <div class="lobby-card">
+      <div>
+        <h2 id="lobbyTitle">🚪 Выбор или создание комнаты</h2>
+        <div id="lobbySubtitle" class="muted">Присоединитесь к активной игре или создайте новую комнату.</div>
+      </div>
+
+      <div class="form-field">
+        <span>Ваша сторона:</span>
+        <select id="lobbySideSelect">
+          <option value="bot">Золото (Низ)</option>
+          <option value="top">Синяя (Верх)</option>
+        </select>
+      </div>
+
+      <div class="lobby-box">
+        <h3>Существующие комнаты</h3>
+        <div id="lobbyRoomsList" class="muted">Загрузка списка комнат...</div>
+        <div id="lobbyJoinPinWrap" class="form-field" style="display:none; margin-top:6px;">
+          <span id="lobbyJoinPinLabel">Введите код для выбранной комнаты:</span>
+          <input id="lobbyJoinPinInput" type="password" placeholder="Код комнаты" />
+        </div>
+      </div>
+
+      <div class="lobby-box">
+        <h3>Создать новую комнату</h3>
+        <div class="form-grid">
+          <div class="form-field">
+            <span>Название комнаты</span>
+            <input id="lobbyNewRoomInput" placeholder="Например: DUEL1" />
+          </div>
+          <div class="form-field">
+            <span>Код доступа (необязательно)</span>
+            <input id="lobbyNewPinInput" type="password" placeholder="Без кода — открытая" />
+          </div>
+        </div>
+        <div class="actions" style="margin-top:6px;">
+          <button id="btnCreateRoom" class="btn-primary" type="button">Создать и войти</button>
+        </div>
+      </div>
+
+      <div id="lobbyError" class="room-error"></div>
     </div>
   </div>
 
@@ -604,9 +695,11 @@
 
     let state = {};
     let mySide = "bot";
-    let currentRoomId = "ROOM1";
+    let joinedRoomId = null;
     let currentRoomLocked = false;
-    let currentRoomPlayers = 1;
+    let currentRoomPlayers = 0;
+    let latestRooms = [];
+    let selectedLockedRoomName = null;
     let pendingJoin = null;
     let ws = null;
 
@@ -674,37 +767,85 @@
       };
     }
 
-    function renderRoomsList(rooms) {
-      const box = document.getElementById("roomsList");
+    function openLobby() {
+      document.getElementById("lobbyError").textContent = "";
+      document.getElementById("lobbyModal").classList.add("open");
+      renderLobbyRooms(latestRooms);
+    }
+
+    function closeLobby() {
+      document.getElementById("lobbyModal").classList.remove("open");
+    }
+
+    function renderLobbyRooms(rooms) {
+      latestRooms = Array.isArray(rooms) ? rooms : [];
+      const box = document.getElementById("lobbyRoomsList");
+      const sub = document.getElementById("lobbySubtitle");
       if (!box) return;
-      const list = Array.isArray(rooms) ? rooms : [];
-      if (list.length === 0) {
-        box.innerHTML = `<span class="muted">Нет активных комнат — создайте свою.</span>`;
+
+      if (latestRooms.length === 0) {
+        if (sub) sub.textContent = "Активных комнат пока нет — создайте новую комнату ниже.";
+        box.innerHTML = `<div class="muted">Пока нет ни одной открытой игры. Введите название комнаты ниже и нажмите «Создать и войти».</div>`;
         return;
       }
+
+      if (sub) sub.textContent = "Нажмите «Присоединиться» у нужной комнаты или создайте свою.";
       box.innerHTML = "";
-      for (const r of list) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "room-chip";
-        btn.textContent = `${r.locked ? "🔒 " : ""}${r.name} (${r.players})`;
-        btn.title = r.locked ? "Комната защищена кодом" : "Открытая комната";
-        btn.addEventListener("click", () => {
-          document.getElementById("roomInput").value = r.name;
-          document.getElementById("roomError").textContent = "";
+      for (const r of latestRooms) {
+        const row = document.createElement("div");
+        row.className = "room-row";
+
+        const info = document.createElement("div");
+        info.className = "room-row-info";
+        info.innerHTML = `
+          <span class="room-row-title">${r.locked ? "🔒 " : ""}${r.name}</span>
+          <span class="room-row-meta">Игроков: ${r.players} ${r.locked ? "• Требуется код" : "• Свободный вход"}</span>
+        `;
+
+        const joinBtn = document.createElement("button");
+        joinBtn.type = "button";
+        joinBtn.className = "btn-primary";
+        joinBtn.textContent = "Присоединиться";
+        joinBtn.addEventListener("click", () => {
+          const sideVal = document.getElementById("lobbySideSelect").value;
           if (r.locked) {
-            document.getElementById("roomPinInput").focus();
+            selectedLockedRoomName = r.name;
+            const pinWrap = document.getElementById("lobbyJoinPinWrap");
+            const pinLabel = document.getElementById("lobbyJoinPinLabel");
+            const pinInput = document.getElementById("lobbyJoinPinInput");
+            pinLabel.textContent = `Введите код для комнаты «${r.name}»:`;
+            pinWrap.style.display = "flex";
+            const typedPin = pinInput.value.trim();
+            if (!typedPin) {
+              pinInput.focus();
+              document.getElementById("lobbyError").textContent = `Комната «${r.name}» защищена кодом — введите его и нажмите «Присоединиться» ещё раз.`;
+              return;
+            }
+            document.getElementById("lobbyError").textContent = "";
+            joinRoom(r.name, typedPin, sideVal);
+          } else {
+            selectedLockedRoomName = null;
+            document.getElementById("lobbyJoinPinWrap").style.display = "none";
+            document.getElementById("lobbyError").textContent = "";
+            joinRoom(r.name, "", sideVal);
           }
         });
-        box.appendChild(btn);
+
+        row.appendChild(info);
+        row.appendChild(joinBtn);
+        box.appendChild(row);
       }
     }
 
     function updateNetStatusText() {
       const sideLabel = mySide === "top" ? "Синяя (Верх)" : mySide === "bot" ? "Золото (Низ)" : "Наблюдатель";
+      if (!joinedRoomId) {
+        document.getElementById("netStatus").textContent = "Комната не выбрана — выберите или создайте комнату";
+        return;
+      }
       const lockMark = currentRoomLocked ? " 🔒" : "";
       document.getElementById("netStatus").textContent =
-        `Комната: ${currentRoomId}${lockMark} | Вы: ${sideLabel} | Игроков в комнате: ${currentRoomPlayers}`;
+        `Комната: ${joinedRoomId}${lockMark} | Вы: ${sideLabel} | Игроков в комнате: ${currentRoomPlayers}`;
     }
 
     function applyIncomingGameState(incomingState) {
@@ -730,27 +871,26 @@
       render();
     }
 
-    function connectSocket(roomName, pin, preferredSide) {
-      if (ws) {
-        try { ws.close(); } catch {}
+    function ensureSocket(onOpenCallback) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        if (onOpenCallback) onOpenCallback();
+        return;
       }
-
-      pendingJoin = {
-        room: String(roomName || "ROOM1").trim() || "ROOM1",
-        pin: String(pin || "").trim(),
-        side: preferredSide || "bot"
-      };
+      if (ws && ws.readyState === WebSocket.CONNECTING) {
+        const prevOpen = ws.onopen;
+        ws.onopen = () => {
+          if (prevOpen) prevOpen();
+          if (onOpenCallback) onOpenCallback();
+        };
+        return;
+      }
 
       const protocol = location.protocol === "https:" ? "wss:" : "ws:";
       const url = `${protocol}//${location.host}`;
       ws = new WebSocket(url);
 
       ws.onopen = () => {
-        ws.send(JSON.stringify({
-          type: "join_room",
-          room: pendingJoin.room,
-          pin: pendingJoin.pin
-        }));
+        if (onOpenCallback) onOpenCallback();
       };
 
       ws.onmessage = (event) => {
@@ -762,26 +902,29 @@
         }
 
         if (data.type === "rooms_list") {
-          renderRoomsList(data.rooms);
+          renderLobbyRooms(data.rooms);
           return;
         }
 
         if (data.type === "join_error") {
-          document.getElementById("roomError").textContent = data.message || "Ошибка входа в комнату.";
+          const msg = data.message || "Ошибка входа в комнату.";
+          document.getElementById("lobbyError").textContent = msg;
+          openLobby();
           return;
         }
 
         if (data.type === "join_ok") {
-          document.getElementById("roomError").textContent = "";
-          currentRoomId = data.room;
+          document.getElementById("lobbyError").textContent = "";
+          document.getElementById("lobbyJoinPinInput").value = "";
+          document.getElementById("lobbyJoinPinWrap").style.display = "none";
+          selectedLockedRoomName = null;
+
+          joinedRoomId = data.room;
           currentRoomLocked = Boolean(data.locked);
           currentRoomPlayers = Number(data.players) || 1;
           mySide = pendingJoin ? pendingJoin.side : mySide;
-          document.getElementById("roomInput").value = data.room;
-          if (mySide === "top" || mySide === "bot") {
-            document.getElementById("sideSelect").value = mySide;
-          }
           updateNetStatusText();
+          closeLobby();
 
           if (data.state && typeof data.state === "object") {
             applyIncomingGameState(data.state);
@@ -809,8 +952,30 @@
       };
     }
 
+    function joinRoom(roomName, pin, preferredSide) {
+      const cleanRoom = String(roomName || "").trim();
+      if (!cleanRoom) {
+        document.getElementById("lobbyError").textContent = "Введите название комнаты.";
+        return;
+      }
+
+      pendingJoin = {
+        room: cleanRoom,
+        pin: String(pin || "").trim(),
+        side: preferredSide || "bot"
+      };
+
+      ensureSocket(() => {
+        ws.send(JSON.stringify({
+          type: "join_room",
+          room: pendingJoin.room,
+          pin: pendingJoin.pin
+        }));
+      });
+    }
+
     function sendStateToServer() {
-      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      if (!joinedRoomId || !ws || ws.readyState !== WebSocket.OPEN) return;
       const cleanState = {
         turn: state.turn,
         pieces: state.pieces,
@@ -827,7 +992,7 @@
     }
 
     function isMyTurn() {
-      return !state.winner && (mySide === "top" || mySide === "bot") && state.turn === mySide;
+      return Boolean(joinedRoomId) && !state.winner && (mySide === "top" || mySide === "bot") && state.turn === mySide;
     }
 
     function log(msg) {
@@ -1193,9 +1358,6 @@
       }
     }
 
-    // Когда ход возвращается к игроку `incomingTurnSide` после хода соперника:
-    // если в свой предыдущий ход игрок встал на вражеское яйцо и соперник не столкнул его,
-    // яйцо сразу засчитывается!
     function processEggsOnReturnTurn(justFinishedSide, incomingTurnSide) {
       const remaining = [];
 
@@ -1432,7 +1594,11 @@
       const canAct = isMyTurn();
       const badge = document.getElementById("turnBadge");
       const turnSideText = state.turn === "top" ? "Верхняя сторона (Синяя)" : "Нижняя сторона (Золото)";
-      badge.textContent = canAct ? `Ваш ход (${turnSideText})` : `Ход соперника: ${turnSideText}`;
+      if (!joinedRoomId) {
+        badge.textContent = "Выберите комнату";
+      } else {
+        badge.textContent = canAct ? `Ваш ход (${turnSideText})` : `Ход соперника: ${turnSideText}`;
+      }
       badge.className = "turn-badge " + (state.turn === "top" ? "turn-top" : "turn-bot");
 
       renderEggsBar("topEggs", "top");
@@ -1629,6 +1795,15 @@
       logEl.innerHTML = state.logs.map(l => `<div class="log-item">${l}</div>`).join("");
     }
 
+    document.getElementById("btnOpenLobby").addEventListener("click", openLobby);
+
+    document.getElementById("btnCreateRoom").addEventListener("click", () => {
+      const roomVal = document.getElementById("lobbyNewRoomInput").value.trim();
+      const pinVal = document.getElementById("lobbyNewPinInput").value.trim();
+      const sideVal = document.getElementById("lobbySideSelect").value;
+      joinRoom(roomVal, pinVal, sideVal);
+    });
+
     const rulesModal = document.getElementById("rulesModal");
     document.getElementById("btnRules").addEventListener("click", () => {
       rulesModal.classList.add("open");
@@ -1643,13 +1818,6 @@
       if (e.target === rulesModal) {
         rulesModal.classList.remove("open");
       }
-    });
-
-    document.getElementById("btnJoin").addEventListener("click", () => {
-      const roomVal = document.getElementById("roomInput").value.trim() || "ROOM1";
-      const pinVal = document.getElementById("roomPinInput").value.trim();
-      const sideVal = document.getElementById("sideSelect").value;
-      connectSocket(roomVal, pinVal, sideVal);
     });
 
     document.getElementById("btnGuard").addEventListener("click", () => {
@@ -1698,6 +1866,7 @@
     });
 
     document.getElementById("btnReset").addEventListener("click", () => {
+      if (!joinedRoomId) return;
       state = createInitialState();
       log("Запущена новая партия.");
       render();
@@ -1718,8 +1887,9 @@
     });
 
     state = createInitialState();
+    updateNetStatusText();
     render();
-    connectSocket(currentRoomId, "", mySide);
+    ensureSocket();
   </script>
 </body>
 </html>
