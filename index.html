@@ -525,7 +525,7 @@
       </div>
 
       <div class="form-field">
-        <span>Ваша сторона:</span>
+        <span>Сторона при создании комнаты (2-й игрок получит противоположную, остальные станут наблюдателями):</span>
         <select id="lobbySideSelect">
           <option value="bot">Золото (Низ)</option>
           <option value="top">Синяя (Верх)</option>
@@ -789,17 +789,23 @@
         return;
       }
 
-      if (sub) sub.textContent = "Нажмите «Присоединиться» у нужной комнаты или создайте свою.";
+      if (sub) sub.textContent = "2-й игрок автоматически получит противоположную сторону, остальные зайдут наблюдателями.";
       box.innerHTML = "";
       for (const r of latestRooms) {
         const row = document.createElement("div");
         row.className = "room-row";
 
+        const roleHint = r.players === 0
+          ? "Создаст игру"
+          : r.players === 1
+            ? "2-й игрок (противоположная сторона)"
+            : "Наблюдатель";
+
         const info = document.createElement("div");
         info.className = "room-row-info";
         info.innerHTML = `
           <span class="room-row-title">${r.locked ? "🔒 " : ""}${r.name}</span>
-          <span class="room-row-meta">Игроков: ${r.players} ${r.locked ? "• Требуется код" : "• Свободный вход"}</span>
+          <span class="room-row-meta">Игроков: ${r.players} • ${roleHint} ${r.locked ? "• Требуется код" : "• Свободный вход"}</span>
         `;
 
         const joinBtn = document.createElement("button");
@@ -838,14 +844,18 @@
     }
 
     function updateNetStatusText() {
-      const sideLabel = mySide === "top" ? "Синяя (Верх)" : mySide === "bot" ? "Золото (Низ)" : "Наблюдатель";
+      const sideLabel = mySide === "top"
+        ? "Синяя (Верх)"
+        : mySide === "bot"
+          ? "Золото (Низ)"
+          : "Наблюдатель (только просмотр)";
       if (!joinedRoomId) {
         document.getElementById("netStatus").textContent = "Комната не выбрана — выберите или создайте комнату";
         return;
       }
       const lockMark = currentRoomLocked ? " 🔒" : "";
       document.getElementById("netStatus").textContent =
-        `Комната: ${joinedRoomId}${lockMark} | Вы: ${sideLabel} | Игроков в комнате: ${currentRoomPlayers}`;
+        `Комната: ${joinedRoomId}${lockMark} | Вы: ${sideLabel} | Участников в комнате: ${currentRoomPlayers}`;
     }
 
     function applyIncomingGameState(incomingState) {
@@ -922,7 +932,7 @@
           joinedRoomId = data.room;
           currentRoomLocked = Boolean(data.locked);
           currentRoomPlayers = Number(data.players) || 1;
-          mySide = pendingJoin ? pendingJoin.side : mySide;
+          mySide = data.assignedSide || (pendingJoin ? pendingJoin.side : "bot");
           updateNetStatusText();
           closeLobby();
 
@@ -969,13 +979,14 @@
         ws.send(JSON.stringify({
           type: "join_room",
           room: pendingJoin.room,
-          pin: pendingJoin.pin
+          pin: pendingJoin.pin,
+          preferredSide: pendingJoin.side
         }));
       });
     }
 
     function sendStateToServer() {
-      if (!joinedRoomId || !ws || ws.readyState !== WebSocket.OPEN) return;
+      if (!joinedRoomId || mySide === "spectator" || !ws || ws.readyState !== WebSocket.OPEN) return;
       const cleanState = {
         turn: state.turn,
         pieces: state.pieces,
@@ -1596,6 +1607,8 @@
       const turnSideText = state.turn === "top" ? "Верхняя сторона (Синяя)" : "Нижняя сторона (Золото)";
       if (!joinedRoomId) {
         badge.textContent = "Выберите комнату";
+      } else if (mySide === "spectator") {
+        badge.textContent = `Наблюдатель • ${turnSideText}`;
       } else {
         badge.textContent = canAct ? `Ваш ход (${turnSideText})` : `Ход соперника: ${turnSideText}`;
       }
@@ -1781,9 +1794,15 @@
           btnRift.style.display = "none";
         }
       } else {
-        infoEl.innerHTML = canAct
-          ? "Кликните на свою фигуру, чтобы увидеть ходы и действия."
-          : "Сейчас ход соперника. Дождитесь окончания его хода.";
+        if (!joinedRoomId) {
+          infoEl.innerHTML = "Выберите или создайте комнату, чтобы начать игру.";
+        } else if (mySide === "spectator") {
+          infoEl.innerHTML = "Вы подключились как наблюдатель: следите за ходом партии.";
+        } else {
+          infoEl.innerHTML = canAct
+            ? "Кликните на свою фигуру, чтобы увидеть ходы и действия."
+            : "Сейчас ход соперника. Дождитесь окончания его хода.";
+        }
         btnGuard.disabled = true;
         btnGuard.className = "";
         btnGuard.textContent = "Поза защитника (2 клетки)";
@@ -1866,7 +1885,7 @@
     });
 
     document.getElementById("btnReset").addEventListener("click", () => {
-      if (!joinedRoomId) return;
+      if (!joinedRoomId || mySide === "spectator") return;
       state = createInitialState();
       log("Запущена новая партия.");
       render();
