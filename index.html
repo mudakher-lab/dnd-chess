@@ -460,7 +460,7 @@
           • <span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — толчок с перебросом (Птица)<br/>
           • <span style="color:var(--guard-hint); font-weight:700;">Голубая рамка</span> — выбор клетки для позы защитника / возврата из неё<br/>
           • <span style="color:var(--rift); font-weight:700;">Оранжевая рамка</span> — клетка для создания разлома (Наземный)<br/>
-          • Яйца — встаньте на яйцо врага; если вас не столкнут в ход соперника, яйцо ваше
+          • Яйца — встаньте на яйцо врага; если вас не столкнут в ход соперника, яйцо засчитается при переходе хода к вам
         </div>
       </div>
 
@@ -484,7 +484,7 @@
           <ul>
             <li>У каждого игрока в тылу (верхний и нижний ряд) лежат <strong>5 яиц</strong>.</li>
             <li>Чтобы победить, нужно <strong>забрать все 5 яиц противника</strong>.</li>
-            <li><strong>Как забрать яйцо:</strong> встаньте своей фигурой на клетку с вражеским яйцом. Если во время <strong>хода соперника</strong> вас не столкнут с этой клетки, то в начале вашего следующего хода вы заберёте яйцо и оно исчезнет с поля.</li>
+            <li><strong>Как забрать яйцо:</strong> встаньте своей фигурой на клетку с вражеским яйцом. Если во время <strong>хода соперника</strong> вас не столкнут с этой клетки, то когда ход вернётся к вам, яйцо сразу засчитается вам и исчезнет с поля.</li>
           </ul>
         </div>
 
@@ -538,7 +538,7 @@
               <img src="./assets/quad_bot.png" alt="Четырёхлапы" />
               <div class="muted">
                 <strong>Четырёхлапы (⊓)</strong> — ходит и толкает на <strong>1 клетку вперёд или вбок</strong> (назад ходить и толкать не может).<br/>
-                • <strong>Способность «Охота стаей»:</strong> если рядом с фигурой противника в радиусе <strong>1 клетки</strong> (по горизонтали, вертикали или диагонали) находятся <strong>два ваших Четырёхлапых</strong>, они могут сожрать эту фигуру (удалить её с поля).
+                • <strong>Способность «Охота стаей»:</strong> если рядом с фигурой противника в радиусе <strong>1 клетки</strong> (по горизонтали, вертикали или диагонали) находятся <strong>два ваших Четырёхлапых</strong>, они могут сожрать эту фигуру (удалить её с поля), а атакующий Четырёхлапый встаёт на её место. Если возможны и толчок, и охота стаей — срабатывает охота стаей.
               </div>
             </div>
           </div>
@@ -599,7 +599,7 @@
       shaman: { name: "Шаман", sym: "Ψ", tag: "Шаман", desc: "1–2 клетки по вертикали/горизонтали. Толкает на 2 клетки. На толчок на 1 клетку может ответить толчком на 2." },
       bird:   { name: "Птица", sym: "❖", tag: "Птица", desc: "1–3 клетки по прямой или диагонали, перелетает фигуры. Толкает на 1 клетку и умеет «толчок с перебросом» через одну мешающую фигуру (выбывает цель только за пределами поля или в разломе; Вожака перебрасывать нельзя)." },
       ground: { name: "Наземный", sym: "◡", tag: "Назем", desc: "1–2 клетки по вертикали/горизонтали или 1 клетка по диагонали. Удар с разгоном толкает на 1 клетку и занимает клетку врага. Создаёт 1 свой разлом в радиусе 1 клетки (старый разлом этой фигуры заменяется)." },
-      quad:   { name: "Четырёхлапы", sym: "⊓", tag: "Четырёхлапы", desc: "1 клетка вперёд или вбок (назад ходить и толкать не может). Толкает на 1 клетку. «Охота стаей»: если рядом с целью в радиусе 1 клетки есть 2 ваших Четырёхлапых, цель удаляется с поля." }
+      quad:   { name: "Четырёхлапы", sym: "⊓", tag: "Четырёхлапы", desc: "1 клетка вперёд или вбок (назад ходить и толкать не может). Толкает на 1 клетку. «Охота стаей»: если рядом с целью в радиусе 1 клетки есть 2 ваших Четырёхлапых, цель съедается и вы встаёте на её место." }
     };
 
     let state = {};
@@ -1191,17 +1191,19 @@
         const stillOnEgg = holder && holder.side === item.holderSide &&
           getPieceCells(holder).some(cell => cell.r === item.r && cell.c === item.c);
 
+        if (!egg || egg.taken) continue;
+
         if (item.holderSide === activeSide) {
-          if (egg && !egg.taken && stillOnEgg) {
+          if (stillOnEgg) {
             egg.taken = true;
-            log(`🥚✨ ${PIECE_META[holder.type].name} удержал яйцо после хода соперника и забрал его! Яйцо исчезло с поля.`);
-          } else if (egg && !egg.taken) {
-            log(`Удержание яйца (${egg.r + 1}, ${egg.c + 1}) прервано — фигуру сдвинули или убрали с клетки.`);
+            log(`🥚✨ ${PIECE_META[holder.type].name} удержал яйцо за ход соперника и забрал его! Яйцо исчезло с поля.`);
+          } else {
+            log(`Удержание яйца (${egg.r + 1}, ${egg.c + 1}) прервано — фигура не удержала клетку.`);
           }
         } else {
-          if (egg && !egg.taken && stillOnEgg) {
+          if (stillOnEgg) {
             stillPending.push(item);
-          } else if (egg && !egg.taken) {
+          } else {
             log(`Удержание яйца (${egg.r + 1}, ${egg.c + 1}) сорвано!`);
           }
         }
@@ -1224,7 +1226,7 @@
               r: egg.r,
               c: egg.c
             });
-            log(`🥚 ${PIECE_META[p.type].name} встал на вражеское яйцо (${egg.r + 1}, ${egg.c + 1}) — нужно простоять ход соперника для захвата.`);
+            log(`🥚 ${PIECE_META[p.type].name} встал на вражеское яйцо (${egg.r + 1}, ${egg.c + 1}) — если соперник не столкнёт его за свой ход, яйцо засчитается при следующем ходе.`);
           }
         }
       }
@@ -1269,9 +1271,16 @@
       } else if (act.kind === "packHunt") {
         const target = state.pieces.find(x => x.id === act.targetId) || pieceAt(act.r, act.c);
         if (!target || target.id === piece.id || target.side === piece.side) return;
+        const targetR = target.r;
+        const targetC = target.c;
         const targetName = PIECE_META[target.type].name;
         removePieceById(target.id);
-        log(`🐺 Четырёхлапые провели «Охоту стаей» и сожрали фигуру «${targetName}» на (${act.r + 1}, ${act.c + 1})!`);
+        piece.guard = false;
+        piece.guardR = null;
+        piece.guardC = null;
+        piece.r = targetR;
+        piece.c = targetC;
+        log(`🐺 Четырёхлапые провели «Охоту стаей», сожрали фигуру «${targetName}» и заняли клетку (${targetR + 1}, ${targetC + 1})!`);
       } else if (act.kind === "push1" || act.kind === "push2") {
         const target = pieceAt(act.r, act.c);
         if (!target || target.id === piece.id) return;
@@ -1373,13 +1382,16 @@
         const actions = getActionsForPiece(selected);
         const matching = actions.filter(a => a.r === r && a.c === c);
         if (matching.length > 0) {
-          let chosen = matching[0];
-          if (state.preferLeapPush) {
-            const leapAct = matching.find(a => a.kind === "leapPush");
-            if (leapAct) chosen = leapAct;
-          } else {
-            const normalPush = matching.find(a => a.kind !== "leapPush");
-            if (normalPush) chosen = normalPush;
+          const huntAct = matching.find(a => a.kind === "packHunt");
+          let chosen = huntAct || matching[0];
+          if (!huntAct) {
+            if (state.preferLeapPush) {
+              const leapAct = matching.find(a => a.kind === "leapPush");
+              if (leapAct) chosen = leapAct;
+            } else {
+              const normalPush = matching.find(a => a.kind !== "move" && a.kind !== "leapPush");
+              if (normalPush) chosen = normalPush;
+            }
           }
           executeAction(selected, chosen);
           return;
@@ -1490,9 +1502,12 @@
 
           const cellActs = actions.filter(a => a.r === r && a.c === c);
           if (cellActs.length > 0) {
+            const hasHunt = cellActs.some(a => a.kind === "packHunt");
             const hasLeap = cellActs.some(a => a.kind === "leapPush");
             const hasNormalPush = cellActs.some(a => a.kind !== "move" && a.kind !== "leapPush");
-            if (state.preferLeapPush && hasLeap) {
+            if (hasHunt) {
+              cell.classList.add("push-hint");
+            } else if (state.preferLeapPush && hasLeap) {
               cell.classList.add("leap-hint");
             } else if (!state.preferLeapPush && hasNormalPush) {
               cell.classList.add("push-hint");
@@ -1569,7 +1584,7 @@
         } else if (selected.type === "quad") {
           const huntCount = actions.filter(a => a.kind === "packHunt").length;
           if (huntCount > 0) {
-            extra = `<br/><span style="color:var(--danger); font-weight:600;">Доступна «Охота стаей» (${huntCount} цель подсвечена красным).</span>`;
+            extra = `<br/><span style="color:var(--danger); font-weight:600;">Доступна «Охота стаей» (${huntCount} цель подсвечена красным — фигура будет съедена, а вы встанете на её место).</span>`;
           }
         }
         infoEl.innerHTML = `<strong>${meta.name}</strong> (${selected.side === "top" ? "Верх" : "Низ"})<br/>${meta.desc}${extra}`;
