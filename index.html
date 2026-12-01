@@ -460,7 +460,7 @@
           • <span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — толчок с перебросом (Птица)<br/>
           • <span style="color:var(--guard-hint); font-weight:700;">Голубая рамка</span> — выбор клетки для позы защитника / возврата из неё<br/>
           • <span style="color:var(--rift); font-weight:700;">Оранжевая рамка</span> — клетка для создания разлома (Наземный)<br/>
-          • Яйца — встаньте на яйцо врага; если соперник не столкнёт вас за свой ход, яйцо засчитается вам
+          • Яйца — встаньте на яйцо врага; если соперник не столкнёт вас за свой ход, яйцо сразу засчитается при возвращении хода к вам
         </div>
       </div>
 
@@ -484,7 +484,7 @@
           <ul>
             <li>У каждого игрока в тылу (верхний и нижний ряд) лежат <strong>5 яиц</strong>.</li>
             <li>Чтобы победить, нужно <strong>забрать все 5 яиц противника</strong>.</li>
-            <li><strong>Кража яйца:</strong> встаньте своей фигурой на клетку с вражеским яйцом. Если во время <strong>хода соперника</strong> он вас с этого яйца не столкнул, яйцо засчитывается вам.</li>
+            <li><strong>Кража яйца:</strong> встаньте своей фигурой на клетку с вражеским яйцом. Если во время <strong>хода соперника</strong> он вас с этого яйца не столкнул, яйцо сразу засчитывается вам при возвращении хода.</li>
           </ul>
         </div>
 
@@ -1193,27 +1193,25 @@
       }
     }
 
-    // При передаче хода от `justFinishedSide` к `incomingTurnSide`:
-    // 1) Для `incomingTurnSide` (чей ход только что начался после хода соперника) проверяем все яйца противника:
-    //    если фигура игрока `incomingTurnSide` стояла на этом яйце к концу его предыдущего хода (`stagedEggSteals`)
-    //    и до сих пор стоит на нём (соперник не столкнул), яйцо сразу засчитывается!
-    // 2) Обновляем `stagedEggSteals` для `justFinishedSide` (кто из ходивших сейчас стоит на вражеском яйце).
-    function handleTurnSwitch(justFinishedSide, incomingTurnSide) {
-      const nextStaged = [];
+    // Когда ход возвращается к игроку `incomingTurnSide` после хода соперника:
+    // если в свой предыдущий ход игрок встал на вражеское яйцо и соперник не столкнул его,
+    // яйцо сразу засчитывается!
+    function processEggsOnReturnTurn(justFinishedSide, incomingTurnSide) {
+      const remaining = [];
 
       for (const s of (state.stagedEggSteals || [])) {
         if (s.side === incomingTurnSide) {
           const egg = state.eggs[s.eggIndex];
           if (egg && !egg.taken) {
             const holder = state.pieces.find(p => p.id === s.pieceId && p.side === incomingTurnSide);
-            const stillThere = holder && getPieceCells(holder).some(cell => cell.r === egg.r && cell.c === egg.c);
-            if (stillThere) {
+            const notPushedOff = holder && getPieceCells(holder).some(cell => cell.r === egg.r && cell.c === egg.c);
+            if (notPushedOff) {
               egg.taken = true;
-              log(`🥚✨ Соперник не столкнул фигуру с яйца (${egg.r + 1}, ${egg.c + 1}) — яйцо засчитано вам!`);
+              log(`🥚 Яйцо (${egg.r + 1}, ${egg.c + 1}) засчитано — соперник не столкнул фигуру!`);
             }
           }
         } else {
-          nextStaged.push(s);
+          remaining.push(s);
         }
       }
 
@@ -1222,7 +1220,7 @@
         if (egg.taken || egg.owner === justFinishedSide) continue;
         const p = pieceAt(egg.r, egg.c);
         if (p && p.side === justFinishedSide) {
-          nextStaged.push({
+          remaining.push({
             eggIndex: idx,
             side: justFinishedSide,
             pieceId: p.id
@@ -1230,7 +1228,7 @@
         }
       }
 
-      state.stagedEggSteals = nextStaged;
+      state.stagedEggSteals = remaining;
       checkEggWin();
     }
 
@@ -1243,7 +1241,7 @@
       state.selectingRiftCell = false;
       state.preferLeapPush = false;
       state.turn = incomingTurnSide;
-      handleTurnSwitch(justFinishedSide, incomingTurnSide);
+      processEggsOnReturnTurn(justFinishedSide, incomingTurnSide);
       render();
       sendStateToServer();
     }
