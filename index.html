@@ -668,7 +668,7 @@
         pieces,
         rifts: [],
         eggs,
-        pendingEggSteals: [],
+        stagedEggSteals: [],
         winner: null,
         logs: ["Игра готова к сетевому запуску."]
       };
@@ -719,7 +719,7 @@
         pieces: Array.isArray(incoming.pieces) ? incoming.pieces : initial.pieces,
         rifts: Array.isArray(incoming.rifts) ? incoming.rifts : [],
         eggs: Array.isArray(incoming.eggs) ? incoming.eggs : initial.eggs,
-        pendingEggSteals: Array.isArray(incoming.pendingEggSteals) ? incoming.pendingEggSteals : [],
+        stagedEggSteals: Array.isArray(incoming.stagedEggSteals) ? incoming.stagedEggSteals : [],
         logs: Array.isArray(incoming.logs) ? incoming.logs : initial.logs,
         selectedId: prevSelected,
         selectingGuardCell: false,
@@ -816,7 +816,7 @@
         pieces: state.pieces,
         rifts: state.rifts,
         eggs: state.eggs,
-        pendingEggSteals: state.pendingEggSteals,
+        stagedEggSteals: state.stagedEggSteals,
         winner: state.winner,
         logs: state.logs
       };
@@ -1193,69 +1193,57 @@
       }
     }
 
-    // Простая и прямая логика кражи яиц:
-    // 1) При переходе хода к игроку `nextTurn` проверяем его заявки на кражу после хода соперника:
-    //    если фигура всё ещё на клетке яйца (соперник не столкнул) — яйцо сразу засчитывается.
-    // 2) Собираем все фигуры игрока `nextTurn`, стоящие на вражеских яйцах к началу его хода,
-    //    чтобы проверить их после хода соперника.
-    function resolveEggStealsForTurnStart(nextTurn) {
-      const remainingSteals = [];
+    // При передаче хода от `justFinishedSide` к `incomingTurnSide`:
+    // 1) Для `incomingTurnSide` (чей ход только что начался после хода соперника) проверяем все яйца противника:
+    //    если фигура игрока `incomingTurnSide` стояла на этом яйце к концу его предыдущего хода (`stagedEggSteals`)
+    //    и до сих пор стоит на нём (соперник не столкнул), яйцо сразу засчитывается!
+    // 2) Обновляем `stagedEggSteals` для `justFinishedSide` (кто из ходивших сейчас стоит на вражеском яйце).
+    function handleTurnSwitch(justFinishedSide, incomingTurnSide) {
+      const nextStaged = [];
 
-      for (const steal of (state.pendingEggSteals || [])) {
-        const egg = state.eggs[steal.eggIndex];
-        if (!egg || egg.taken) continue;
-
-        if (steal.side === nextTurn) {
-          const holder = state.pieces.find(p => p.id === steal.pieceId && p.side === nextTurn);
-          const stillOnEgg = holder && getPieceCells(holder).some(cell => cell.r === steal.r && cell.c === steal.c);
-          if (stillOnEgg) {
-            egg.taken = true;
-            log(`🥚✨ Соперник не столкнул фигуру с яйца (${steal.r + 1}, ${steal.c + 1}) — яйцо засчитано вам!`);
-          } else {
-            log(`Кража яйца (${steal.r + 1}, ${steal.c + 1}) не удалась — фигуру сдвинули или убрали с клетки.`);
+      for (const s of (state.stagedEggSteals || [])) {
+        if (s.side === incomingTurnSide) {
+          const egg = state.eggs[s.eggIndex];
+          if (egg && !egg.taken) {
+            const holder = state.pieces.find(p => p.id === s.pieceId && p.side === incomingTurnSide);
+            const stillThere = holder && getPieceCells(holder).some(cell => cell.r === egg.r && cell.c === egg.c);
+            if (stillThere) {
+              egg.taken = true;
+              log(`🥚✨ Соперник не столкнул фигуру с яйца (${egg.r + 1}, ${egg.c + 1}) — яйцо засчитано вам!`);
+            }
           }
         } else {
-          const holder = state.pieces.find(p => p.id === steal.pieceId && p.side === steal.side);
-          const stillOnEgg = holder && getPieceCells(holder).some(cell => cell.r === steal.r && cell.c === steal.c);
-          if (stillOnEgg) {
-            remainingSteals.push(steal);
-          }
+          nextStaged.push(s);
         }
       }
 
       for (let idx = 0; idx < state.eggs.length; idx++) {
         const egg = state.eggs[idx];
-        if (egg.taken || egg.owner === nextTurn) continue;
+        if (egg.taken || egg.owner === justFinishedSide) continue;
         const p = pieceAt(egg.r, egg.c);
-        if (p && p.side === nextTurn) {
-          const exists = remainingSteals.some(
-            s => s.eggIndex === idx && s.pieceId === p.id && s.side === nextTurn
-          );
-          if (!exists) {
-            remainingSteals.push({
-              eggIndex: idx,
-              side: nextTurn,
-              pieceId: p.id,
-              r: egg.r,
-              c: egg.c
-            });
-            log(`🥚 ${PIECE_META[p.type].name} стоит на яйце (${egg.r + 1}, ${egg.c + 1}) — если соперник не столкнёт его, яйцо засчитается.`);
-          }
+        if (p && p.side === justFinishedSide) {
+          nextStaged.push({
+            eggIndex: idx,
+            side: justFinishedSide,
+            pieceId: p.id
+          });
         }
       }
 
-      state.pendingEggSteals = remainingSteals;
+      state.stagedEggSteals = nextStaged;
       checkEggWin();
     }
 
     function endTurn() {
+      const justFinishedSide = state.turn;
+      const incomingTurnSide = justFinishedSide === "top" ? "bot" : "top";
       state.selectedId = null;
       state.selectingGuardCell = false;
       state.selectingUnguardCell = false;
       state.selectingRiftCell = false;
       state.preferLeapPush = false;
-      state.turn = state.turn === "top" ? "bot" : "top";
-      resolveEggStealsForTurnStart(state.turn);
+      state.turn = incomingTurnSide;
+      handleTurnSwitch(justFinishedSide, incomingTurnSide);
       render();
       sendStateToServer();
     }
@@ -1723,7 +1711,7 @@
             pieces: state.pieces,
             rifts: state.rifts,
             eggs: state.eggs,
-            pendingEggSteals: state.pendingEggSteals,
+            stagedEggSteals: state.stagedEggSteals,
             winner: state.winner,
             logs: state.logs
           }
