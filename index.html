@@ -352,7 +352,7 @@
     const ASSET_PATHS = {
       eggs: {
         top: "./assets/egg_top.png",
-        bot: "./assets/egg_bot.png"
+        bot: "./assets/egg_top.png"
       },
       pieces: {
         leader: {
@@ -786,7 +786,7 @@
             const occ = pieceAt(nr, nc);
             if (!occ) {
               moves.push({ r: nr, c: nc, kind: "move" });
-            } else {
+            } else if (occ.side !== p.side) {
               const leap = findLeapDestination(occ, nr, nc, dr, dc);
               if (state.preferLeapPush) {
                 if (leap) {
@@ -798,7 +798,6 @@
                   tryPushTarget(occ, nr, nc, dr, dc, 1, "leapPush");
                 }
               }
-              break;
             }
           }
         }
