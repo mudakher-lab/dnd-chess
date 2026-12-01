@@ -17,6 +17,7 @@
       --leap: #c084fc;
       --ok: #58c488;
       --guard-hint: #38bdf8;
+      --rift: #f97316;
     }
     * { box-sizing: border-box; }
     body {
@@ -84,6 +85,7 @@
     button:disabled { opacity: 0.4; cursor: not-allowed; }
     button.active-mode { border-color: var(--guard-hint); color: var(--guard-hint); }
     button.active-leap { border-color: var(--leap); color: var(--leap); background: rgba(192, 132, 252, 0.14); }
+    button.active-rift { border-color: var(--rift); color: #fdba74; background: rgba(249, 115, 22, 0.18); }
     button.btn-rules {
       border-color: var(--accent);
       color: #ffe7bf;
@@ -159,6 +161,23 @@
     .cell.push-hint { box-shadow: inset 0 0 0 3px var(--danger); }
     .cell.leap-hint { box-shadow: inset 0 0 0 3px var(--leap); }
     .cell.guard-hint { box-shadow: inset 0 0 0 3px var(--guard-hint); }
+    .cell.rift-hint { box-shadow: inset 0 0 0 3px var(--rift); }
+    .rift-hole {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, #050407 35%, #2b1320 72%, rgba(249, 115, 22, 0.55) 100%);
+      border: 2px dashed var(--rift);
+      box-shadow: inset 0 0 12px #000, 0 0 8px rgba(249, 115, 22, 0.45);
+      pointer-events: none;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: #fdba74;
+    }
     .cell-egg {
       position: absolute;
       width: 24px;
@@ -277,7 +296,6 @@
       text-align: center;
       width: 100%;
     }
-    /* Модальное окно правил */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -429,6 +447,7 @@
         <div class="actions">
           <button id="btnGuard">Поза защитника (2 клетки)</button>
           <button id="btnLeapMode" style="display:none;">Режим: Толчок с перебросом</button>
+          <button id="btnRiftMode" style="display:none;">Создать разлом (1 кл.)</button>
           <button id="btnDeselect">Снять выбор</button>
         </div>
       </div>
@@ -437,10 +456,11 @@
         <h2>Подсказка по цветам рамок</h2>
         <div class="muted">
           • <span style="color:var(--ok); font-weight:700;">Зелёная рамка</span> — доступный ход<br/>
-          • <span style="color:var(--danger); font-weight:700;">Красная рамка</span> — толчок / разгон<br/>
+          • <span style="color:var(--danger); font-weight:700;">Красная рамка</span> — толчок / разгон / охота стаей<br/>
           • <span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — толчок с перебросом (Птица)<br/>
           • <span style="color:var(--guard-hint); font-weight:700;">Голубая рамка</span> — выбор клетки для позы защитника / возврата из неё<br/>
-          • Яйца — встаньте на яйцо противника и простойте 1 ход
+          • <span style="color:var(--rift); font-weight:700;">Оранжевая рамка</span> — клетка для создания разлома (Наземный)<br/>
+          • Яйца — встаньте на яйцо врага; если вас не столкнут в ход соперника, яйцо ваше
         </div>
       </div>
 
@@ -464,17 +484,16 @@
           <ul>
             <li>У каждого игрока в тылу (верхний и нижний ряд) лежат <strong>5 яиц</strong>.</li>
             <li>Чтобы победить, нужно <strong>забрать все 5 яиц противника</strong>.</li>
-            <li><strong>Как забрать яйцо:</strong> встаньте своей фигурой на клетку с вражеским яйцом и <strong>простойте на ней 1 полный ход</strong>. Если противник не столкнёт вас до начала вашего следующего хода, яйцо исчезнет с поля и засчитается вам.</li>
+            <li><strong>Как забрать яйцо:</strong> встаньте своей фигурой на клетку с вражеским яйцом. Если во время <strong>хода соперника</strong> вас не столкнут с этой клетки, то в начале вашего следующего хода вы заберёте яйцо и оно исчезнет с поля.</li>
           </ul>
         </div>
 
         <div class="rule-section">
-          <h3>2. Как работает бой (Толчки вместо обычного взятия)</h3>
+          <h3>2. Бой, толчки и разломы</h3>
           <ul>
-            <li>В этой игре фигуры не «съедают» друг друга просто так — они <strong>толкают</strong> противника и занимают его клетку.</li>
-            <li>Если толкнуть вражескую фигуру <strong>за край доски</strong>, она выбывает из игры навсегда.</li>
-            <li>Если за спиной цели стоит другая фигура и толкать некуда — обычный толчок невозможен (кроме особого переброса у Птицы).</li>
-            <li>Свои фигуры толкать нельзя.</li>
+            <li>Фигуры в основном <strong>толкают</strong> противника и занимают его клетку (если за спиной цели есть место для сдвига).</li>
+            <li>Если толкнуть фигуру <strong>за пределы поля</strong> или в <strong>разлом</strong> (дыру в поле), она выбывает из игры.</li>
+            <li>Если за спиной цели стоит препятствие (не разлом и не край поля) и сдвинуть цель невозможно — обычный толчок не проходит.</li>
           </ul>
         </div>
 
@@ -484,8 +503,8 @@
             <div class="piece-rule-item">
               <img src="./assets/leader_bot.png" alt="Вожак" />
               <div class="muted">
-                <strong>Вожак (♔)</strong> — ходит на <strong>1 клетку</strong> в любую сторону, сам никого не толкает.<br/>
-                • <strong>Поза защитника:</strong> занимает сразу <strong>2 соседние клетки</strong> (по вертикали или горизонтали). В этой позе сдвинуть Вожака могут только <strong>2 вражеские фигуры</strong>, стоящие вплотную к нему одновременно. Позже позу можно свернуть обратно на одну из занятых клеток.<br/>
+                <strong>Вожак (♔)</strong> — ходит на <strong>1 клетку</strong> в любом направлении (по вертикали, горизонтали или диагонали) и <strong>толкает</strong> вражеские фигуры на <strong>1 клетку</strong>.<br/>
+                • <strong>Поза защитника:</strong> занимает <strong>2 соседние клетки</strong>. Сдвинуть Вожака в этой позе могут только <strong>2 вражеские фигуры</strong>, стоящие рядом с ним. Позу можно свернуть обратно на одну из занятых клеток.<br/>
                 • Вожака нельзя перебросить способностью Птицы.
               </div>
             </div>
@@ -494,7 +513,7 @@
               <img src="./assets/shaman_bot.png" alt="Шаман" />
               <div class="muted">
                 <strong>Шаман (Ψ)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали или горизонтали (через фигуры не прыгает).<br/>
-                • Обладает сильным толчком: отбрасывает врага сразу на <strong>2 клетки</strong> (если на 2-й клетке препятствие, цель упрётся в него).
+                • Толкает врага на <strong>2 клетки</strong>.
               </div>
             </div>
 
@@ -503,22 +522,23 @@
               <div class="muted">
                 <strong>Птица (❖)</strong> — ходит на <strong>1–3 клетки</strong> по прямой или диагонали и умеет <strong>перелетать</strong> через свои и чужие фигуры.<br/>
                 • Обычный толчок сдвигает врага на <strong>1 клетку</strong>.<br/>
-                • <strong>Толчок с перебросом (фиолетовая рамка):</strong> если сразу за целью стоит другая фигура (не Вожак), а за ней свободно или край поля — Птица перебрасывает цель через препятствие. Выбить с поля так можно только за пределы доски.
+                • <strong>Толчок с перебросом (фиолетовая рамка):</strong> перебрасывает цель (не Вожака) через одну мешающую фигуру; выбывает цель только при вылете за пределы поля или попадании в разлом.
               </div>
             </div>
 
             <div class="piece-rule-item">
               <img src="./assets/ground_bot.png" alt="Наземный" />
               <div class="muted">
-                <strong>Наземный (◡)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали или горизонтали.<br/>
-                • Проводит удар с разгоном: толкает врага на <strong>1 клетку</strong> и занимает его место.
+                <strong>Наземный (◡)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали/горизонтали либо на <strong>1 клетку по диагонали</strong>. Удар с разгоном толкает врага на 1 клетку и занимает его место.<br/>
+                • <strong>Способность «Разлом»:</strong> в радиусе <strong>1 клетки</strong> вокруг себя (включая диагонали) Наземный может создать на пустой клетке <strong>разлом</strong> (дыру), в которую проваливаются фигуры. У каждого Наземного может быть только <strong>1 свой разлом</strong> — при создании нового старый разлом этого же Наземного исчезает.
               </div>
             </div>
 
             <div class="piece-rule-item">
               <img src="./assets/quad_bot.png" alt="Четырёхлапы" />
               <div class="muted">
-                <strong>Четырёхлапы (⊓)</strong> — пехотинец: ходит и толкает на <strong>1 клетку только вперёд или вбок</strong> (назад ходить и толкать не умеет).
+                <strong>Четырёхлапы (⊓)</strong> — ходит и толкает на <strong>1 клетку вперёд или вбок</strong> (назад ходить и толкать не может).<br/>
+                • <strong>Способность «Охота стаей»:</strong> если рядом с фигурой противника в радиусе <strong>1 клетки</strong> (по горизонтали, вертикали или диагонали) находятся <strong>два ваших Четырёхлапых</strong>, они могут сожрать эту фигуру (удалить её с поля).
               </div>
             </div>
           </div>
@@ -528,9 +548,10 @@
           <h3>4. Подсказки по цветам на доске</h3>
           <ul>
             <li><span style="color:var(--ok); font-weight:700;">Зелёная рамка</span> — пустая клетка, куда можно пойти.</li>
-            <li><span style="color:var(--danger); font-weight:700;">Красная рамка</span> — вражеская фигура, которую можно толкнуть.</li>
-            <li><span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — доступен толчок с перебросом (у Птицы).</li>
+            <li><span style="color:var(--danger); font-weight:700;">Красная рамка</span> — цель для толчка, разгона или «Охоты стаей».</li>
+            <li><span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — толчок с перебросом (у Птицы).</li>
             <li><span style="color:var(--guard-hint); font-weight:700;">Голубая рамка</span> — выбор клетки для позы защитника Вожака или выхода из неё.</li>
+            <li><span style="color:var(--rift); font-weight:700;">Оранжевая рамка</span> — место для создания разлома Наземным.</li>
           </ul>
         </div>
       </div>
@@ -574,11 +595,11 @@
     };
 
     const PIECE_META = {
-      leader: { name: "Вожак", sym: "♔", tag: "Вожак", desc: "1 клетка в любом направлении. Может принять позу защитника (2 клетки — толкают только 2 врага) и вернуться на одну из занятых клеток. Вожака можно только толкать, перебрасывать нельзя." },
+      leader: { name: "Вожак", sym: "♔", tag: "Вожак", desc: "1 клетка в любом направлении (толкает на 1 клетку). Может принять позу защитника (2 клетки — толкают только 2 врага) и вернуться на одну из занятых клеток. Вожака можно только толкать, перебрасывать нельзя." },
       shaman: { name: "Шаман", sym: "Ψ", tag: "Шаман", desc: "1–2 клетки по вертикали/горизонтали. Толкает на 2 клетки. На толчок на 1 клетку может ответить толчком на 2." },
-      bird:   { name: "Птица", sym: "❖", tag: "Птица", desc: "1–3 клетки по прямой или диагонали, перелетает фигуры. Толкает на 1 клетку и умеет «толчок с перебросом» через одну мешающую фигуру (фигура удаляется с поля только за его пределами; Вожака перебрасывать нельзя)." },
-      ground: { name: "Наземный", sym: "◡", tag: "Назем", desc: "1–2 клетки по вертикали/горизонтали. Удар с разгоном занимает клетку врага. Толкает на 1 клетку." },
-      quad:   { name: "Четырёхлапы", sym: "⊓", tag: "Четырёхлапы", desc: "1 клетка вперёд или вбок (назад ходить и толкать не может). Толкает на 1 клетку." }
+      bird:   { name: "Птица", sym: "❖", tag: "Птица", desc: "1–3 клетки по прямой или диагонали, перелетает фигуры. Толкает на 1 клетку и умеет «толчок с перебросом» через одну мешающую фигуру (выбывает цель только за пределами поля или в разломе; Вожака перебрасывать нельзя)." },
+      ground: { name: "Наземный", sym: "◡", tag: "Назем", desc: "1–2 клетки по вертикали/горизонтали или 1 клетка по диагонали. Удар с разгоном толкает на 1 клетку и занимает клетку врага. Создаёт 1 свой разлом в радиусе 1 клетки (старый разлом этой фигуры заменяется)." },
+      quad:   { name: "Четырёхлапы", sym: "⊓", tag: "Четырёхлапы", desc: "1 клетка вперёд или вбок (назад ходить и толкать не может). Толкает на 1 клетку. «Охота стаей»: если рядом с целью в радиусе 1 клетки есть 2 ваших Четырёхлапых, цель удаляется с поля." }
     };
 
     let state = {};
@@ -642,8 +663,10 @@
         selectedId: null,
         selectingGuardCell: false,
         selectingUnguardCell: false,
+        selectingRiftCell: false,
         preferLeapPush: false,
         pieces,
+        rifts: [],
         eggs,
         pendingCaptures: [],
         winner: null,
@@ -694,12 +717,14 @@
         ...initial,
         ...incoming,
         pieces: Array.isArray(incoming.pieces) ? incoming.pieces : initial.pieces,
+        rifts: Array.isArray(incoming.rifts) ? incoming.rifts : [],
         eggs: Array.isArray(incoming.eggs) ? incoming.eggs : initial.eggs,
         pendingCaptures: Array.isArray(incoming.pendingCaptures) ? incoming.pendingCaptures : [],
         logs: Array.isArray(incoming.logs) ? incoming.logs : initial.logs,
         selectedId: prevSelected,
         selectingGuardCell: false,
         selectingUnguardCell: false,
+        selectingRiftCell: false,
         preferLeapPush: false
       };
       render();
@@ -789,6 +814,7 @@
       const cleanState = {
         turn: state.turn,
         pieces: state.pieces,
+        rifts: state.rifts,
         eggs: state.eggs,
         pendingCaptures: state.pendingCaptures,
         winner: state.winner,
@@ -825,6 +851,10 @@
       return state.pieces.find(p => getPieceCells(p).some(cell => cell.r === r && cell.c === c)) || null;
     }
 
+    function riftAt(r, c) {
+      return (state.rifts || []).find(rf => rf.r === r && rf.c === c) || null;
+    }
+
     function forwardDir(side) {
       return side === "top" ? 1 : -1;
     }
@@ -836,7 +866,7 @@
       for (const [dr, dc] of dirs) {
         const nr = leader.r + dr;
         const nc = leader.c + dc;
-        if (inBounds(nr, nc) && !pieceAt(nr, nc)) {
+        if (inBounds(nr, nc) && !pieceAt(nr, nc) && !riftAt(nr, nc)) {
           opts.push({ r: nr, c: nc });
         }
       }
@@ -846,6 +876,42 @@
     function getUnguardCellOptions(leader) {
       if (!leader || leader.type !== "leader" || !leader.guard) return [];
       return getPieceCells(leader);
+    }
+
+    function getRiftCellOptions(groundPiece) {
+      if (!groundPiece || groundPiece.type !== "ground") return [];
+      const opts = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = groundPiece.r + dr;
+          const nc = groundPiece.c + dc;
+          if (!inBounds(nr, nc)) continue;
+          if (pieceAt(nr, nc)) continue;
+          if (riftAt(nr, nc)) continue;
+          opts.push({ r: nr, c: nc });
+        }
+      }
+      return opts;
+    }
+
+    function getPackHuntTargets(quadPiece) {
+      if (!quadPiece || quadPiece.type !== "quad") return [];
+      const myQuads = state.pieces.filter(p => p.side === quadPiece.side && p.type === "quad");
+      if (myQuads.length < 2) return [];
+
+      const targets = [];
+      for (const enemy of state.pieces) {
+        if (enemy.side === quadPiece.side) continue;
+        const enemyCells = getPieceCells(enemy);
+        const adjacentQuads = myQuads.filter(q =>
+          enemyCells.some(ec => Math.max(Math.abs(q.r - ec.r), Math.abs(q.c - ec.c)) === 1)
+        );
+        if (adjacentQuads.some(q => q.id === quadPiece.id) && adjacentQuads.length >= 2) {
+          targets.push({ r: enemy.r, c: enemy.c, kind: "packHunt", targetId: enemy.id });
+        }
+      }
+      return targets;
     }
 
     function canPushLeaderInGuard(leader, attackerSide) {
@@ -874,11 +940,12 @@
       const afterR = blockerR + dr;
       const afterC = blockerC + dc;
       if (!inBounds(afterR, afterC)) {
-        return { landR: afterR, landC: afterC, outOfBounds: true, blocker };
+        return { landR: afterR, landC: afterC, outOfBounds: true, fellInRift: false, blocker };
       }
       if (pieceAt(afterR, afterC)) return null;
 
-      return { landR: afterR, landC: afterC, outOfBounds: false, blocker };
+      const hitRift = Boolean(riftAt(afterR, afterC));
+      return { landR: afterR, landC: afterC, outOfBounds: false, fellInRift: hitRift, blocker };
     }
 
     function canTargetActuallyMove(target, dr, dc) {
@@ -887,6 +954,7 @@
         const nr1 = target.r + dr, nc1 = target.c + dc;
         const nr2 = target.guardR + dr, nc2 = target.guardC + dc;
         if (!inBounds(nr1, nc1) || !inBounds(nr2, nc2)) return true;
+        if (riftAt(nr1, nc1) || riftAt(nr2, nc2)) return true;
         const occ1 = pieceAt(nr1, nc1);
         const occ2 = pieceAt(nr2, nc2);
         if ((occ1 && occ1.id !== target.id) || (occ2 && occ2.id !== target.id)) return false;
@@ -896,6 +964,9 @@
       const nr = target.r + dr;
       const nc = target.c + dc;
       if (!inBounds(nr, nc)) {
+        return true;
+      }
+      if (riftAt(nr, nc)) {
         return true;
       }
       const occ = pieceAt(nr, nc);
@@ -922,6 +993,7 @@
             landR: leap.landR,
             landC: leap.landC,
             outOfBounds: leap.outOfBounds,
+            fellInRift: leap.fellInRift,
             blockerName: PIECE_META[leap.blocker.type].name
           });
           return;
@@ -951,6 +1023,8 @@
               const occ = pieceAt(nr, nc);
               if (!occ) {
                 moves.push({ r: nr, c: nc, kind: "move" });
+              } else if (occ.side !== p.side) {
+                tryPushTarget(occ, nr, nc, dr, dc, 1, "push1");
               }
             }
           }
@@ -997,8 +1071,8 @@
           }
         }
       } else if (p.type === "ground") {
-        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-        for (const [dr, dc] of dirs) {
+        const orthoDirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of orthoDirs) {
           for (let step = 1; step <= 2; step++) {
             const nr = p.r + dr * step;
             const nc = p.c + dc * step;
@@ -1010,6 +1084,18 @@
               tryPushTarget(occ, nr, nc, dr, dc, 1, "charge");
               break;
             }
+          }
+        }
+        const diagDirs = [[1,1],[1,-1],[-1,1],[-1,-1]];
+        for (const [dr, dc] of diagDirs) {
+          const nr = p.r + dr;
+          const nc = p.c + dc;
+          if (!inBounds(nr, nc)) continue;
+          const occ = pieceAt(nr, nc);
+          if (!occ) {
+            moves.push({ r: nr, c: nc, kind: "move" });
+          } else if (occ.side !== p.side) {
+            tryPushTarget(occ, nr, nc, dr, dc, 1, "charge");
           }
         }
       } else if (p.type === "quad") {
@@ -1025,6 +1111,9 @@
             tryPushTarget(occ, nr, nc, dr, dc, 1, "push1");
           }
         }
+        for (const hunt of getPackHuntTargets(p)) {
+          moves.push(hunt);
+        }
       }
 
       return moves.filter(m => {
@@ -1035,6 +1124,10 @@
       });
     }
 
+    function removePieceById(pieceId) {
+      state.pieces = state.pieces.filter(x => x.id !== pieceId);
+    }
+
     function applyPush(target, dr, dc, dist) {
       if (target.type === "leader" && target.guard && target.guardR !== null) {
         let r1 = target.r, c1 = target.c;
@@ -1043,8 +1136,13 @@
           const nr1 = r1 + dr, nc1 = c1 + dc;
           const nr2 = r2 + dr, nc2 = c2 + dc;
           if (!inBounds(nr1, nc1) || !inBounds(nr2, nc2)) {
-            state.pieces = state.pieces.filter(x => x.id !== target.id);
+            removePieceById(target.id);
             log(`💥 Вожак в позе защитника скинут за пределы поля!`);
+            return;
+          }
+          if (riftAt(nr1, nc1) || riftAt(nr2, nc2)) {
+            removePieceById(target.id);
+            log(`🕳️💥 Вожак в позе защитника провалился в разлом!`);
             return;
           }
           const occ1 = pieceAt(nr1, nc1);
@@ -1066,8 +1164,13 @@
         const nextR = curR + dr;
         const nextC = curC + dc;
         if (!inBounds(nextR, nextC)) {
-          state.pieces = state.pieces.filter(x => x.id !== target.id);
+          removePieceById(target.id);
           log(`💥 ${PIECE_META[target.type].name} скинут за пределы поля!`);
+          return;
+        }
+        if (riftAt(nextR, nextC)) {
+          removePieceById(target.id);
+          log(`🕳️💥 ${PIECE_META[target.type].name} провалился в разлом!`);
           return;
         }
         if (pieceAt(nextR, nextC)) {
@@ -1091,9 +1194,9 @@
         if (item.holderSide === activeSide) {
           if (egg && !egg.taken && stillOnEgg) {
             egg.taken = true;
-            log(`🥚✨ ${PIECE_META[holder.type].name} простоял на яйце 1 ход и забрал его! Яйцо исчезло с поля.`);
+            log(`🥚✨ ${PIECE_META[holder.type].name} удержал яйцо после хода соперника и забрал его! Яйцо исчезло с поля.`);
           } else if (egg && !egg.taken) {
-            log(`Удержание яйца (${egg.r + 1}, ${egg.c + 1}) прервано — фигура не удержала клетку.`);
+            log(`Удержание яйца (${egg.r + 1}, ${egg.c + 1}) прервано — фигуру сдвинули или убрали с клетки.`);
           }
         } else {
           if (egg && !egg.taken && stillOnEgg) {
@@ -1121,7 +1224,7 @@
               r: egg.r,
               c: egg.c
             });
-            log(`🥚 ${PIECE_META[p.type].name} встал на вражеское яйцо (${egg.r + 1}, ${egg.c + 1}) — нужно простоять 1 ход для захвата.`);
+            log(`🥚 ${PIECE_META[p.type].name} встал на вражеское яйцо (${egg.r + 1}, ${egg.c + 1}) — нужно простоять ход соперника для захвата.`);
           }
         }
       }
@@ -1139,6 +1242,7 @@
       state.selectedId = null;
       state.selectingGuardCell = false;
       state.selectingUnguardCell = false;
+      state.selectingRiftCell = false;
       state.preferLeapPush = false;
       state.turn = state.turn === "top" ? "bot" : "top";
       updateEggCapturesOnTurnStart(state.turn);
@@ -1156,7 +1260,18 @@
         piece.guardC = null;
         piece.r = act.r;
         piece.c = act.c;
-        log(`${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) пошёл на (${act.r + 1}, ${act.c + 1}).`);
+        if (riftAt(act.r, act.c)) {
+          removePieceById(piece.id);
+          log(`🕳️💥 ${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) шагнул в разлом на (${act.r + 1}, ${act.c + 1}) и провалился!`);
+        } else {
+          log(`${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) пошёл на (${act.r + 1}, ${act.c + 1}).`);
+        }
+      } else if (act.kind === "packHunt") {
+        const target = state.pieces.find(x => x.id === act.targetId) || pieceAt(act.r, act.c);
+        if (!target || target.id === piece.id || target.side === piece.side) return;
+        const targetName = PIECE_META[target.type].name;
+        removePieceById(target.id);
+        log(`🐺 Четырёхлапые провели «Охоту стаей» и сожрали фигуру «${targetName}» на (${act.r + 1}, ${act.c + 1})!`);
       } else if (act.kind === "push1" || act.kind === "push2") {
         const target = pieceAt(act.r, act.c);
         if (!target || target.id === piece.id) return;
@@ -1184,8 +1299,11 @@
         const oldR = act.r, oldC = act.c;
         const targetName = PIECE_META[target.type].name;
         if (act.outOfBounds) {
-          state.pieces = state.pieces.filter(x => x.id !== target.id);
+          removePieceById(target.id);
           log(`🦅 Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» за пределы поля и выбыл! Птица заняла (${oldR + 1}, ${oldC + 1}).`);
+        } else if (act.fellInRift) {
+          removePieceById(target.id);
+          log(`🦅🕳️ Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» прямо в разлом на (${act.landR + 1}, ${act.landC + 1}) и провалился! Птица заняла (${oldR + 1}, ${oldC + 1}).`);
         } else {
           target.r = act.landR;
           target.c = act.landC;
@@ -1233,7 +1351,25 @@
         }
       }
 
-      if (selected && !state.selectingGuardCell && !state.selectingUnguardCell) {
+      if (selected && selected.type === "ground" && state.selectingRiftCell) {
+        const riftOpts = getRiftCellOptions(selected);
+        const chosenRift = riftOpts.find(o => o.r === r && o.c === c);
+        if (chosenRift) {
+          state.rifts = (state.rifts || []).filter(rf => rf.ownerId !== selected.id);
+          state.rifts.push({
+            id: `${selected.id}-${Date.now()}`,
+            ownerId: selected.id,
+            side: selected.side,
+            r: chosenRift.r,
+            c: chosenRift.c
+          });
+          log(`🕳️ Наземный (${selected.side === "top" ? "Синий" : "Золото"}) создал разлом на (${chosenRift.r + 1}, ${chosenRift.c + 1}).`);
+          endTurn();
+          return;
+        }
+      }
+
+      if (selected && !state.selectingGuardCell && !state.selectingUnguardCell && !state.selectingRiftCell) {
         const actions = getActionsForPiece(selected);
         const matching = actions.filter(a => a.r === r && a.c === c);
         if (matching.length > 0) {
@@ -1254,11 +1390,13 @@
         state.selectedId = clickedPiece.id;
         state.selectingGuardCell = false;
         state.selectingUnguardCell = false;
+        state.selectingRiftCell = false;
         state.preferLeapPush = false;
       } else {
         state.selectedId = null;
         state.selectingGuardCell = false;
         state.selectingUnguardCell = false;
+        state.selectingRiftCell = false;
         state.preferLeapPush = false;
       }
       render();
@@ -1303,9 +1441,11 @@
       }
 
       const selected = canAct ? state.pieces.find(p => p.id === state.selectedId) : null;
-      const actions = (selected && !state.selectingGuardCell && !state.selectingUnguardCell) ? getActionsForPiece(selected) : [];
+      const actions = (selected && !state.selectingGuardCell && !state.selectingUnguardCell && !state.selectingRiftCell)
+        ? getActionsForPiece(selected) : [];
       const guardOpts = (selected && state.selectingGuardCell) ? getGuardCellOptions(selected) : [];
       const unguardOpts = (selected && state.selectingUnguardCell) ? getUnguardCellOptions(selected) : [];
+      const riftOpts = (selected && state.selectingRiftCell) ? getRiftCellOptions(selected) : [];
 
       const boardEl = document.getElementById("board");
       boardEl.className = "board" + (canAct ? "" : " locked");
@@ -1315,6 +1455,14 @@
         for (let c = 0; c < COLS; c++) {
           const cell = document.createElement("div");
           cell.className = "cell";
+
+          if (riftAt(r, c)) {
+            const hole = document.createElement("div");
+            hole.className = "rift-hole";
+            hole.textContent = "🕳";
+            cell.appendChild(hole);
+          }
+
           const egg = state.eggs.find(e => e.r === r && e.c === c);
           if (egg && !egg.taken) {
             const eggImg = document.createElement("img");
@@ -1355,14 +1503,12 @@
             }
           }
 
-          const gOpt = guardOpts.find(o => o.r === r && o.c === c);
-          if (gOpt) {
+          if (guardOpts.some(o => o.r === r && o.c === c) || unguardOpts.some(o => o.r === r && o.c === c)) {
             cell.classList.add("guard-hint");
           }
 
-          const ugOpt = unguardOpts.find(o => o.r === r && o.c === c);
-          if (ugOpt) {
-            cell.classList.add("guard-hint");
+          if (riftOpts.some(o => o.r === r && o.c === c)) {
+            cell.classList.add("rift-hint");
           }
 
           if (p) {
@@ -1405,6 +1551,7 @@
       const infoEl = document.getElementById("pieceInfo");
       const btnGuard = document.getElementById("btnGuard");
       const btnLeap = document.getElementById("btnLeapMode");
+      const btnRift = document.getElementById("btnRiftMode");
 
       if (selected) {
         const meta = PIECE_META[selected.type];
@@ -1415,8 +1562,15 @@
           extra = `<br/><span style="color:var(--ok);">Сейчас в позе защитника на 2 клетках. Можно свернуть обратно на одну из занятых клеток.</span>`;
         } else if (state.selectingGuardCell) {
           extra = `<br/><span style="color:var(--guard-hint); font-weight:600;">Выберите подсвеченную клетку по вертикали или горизонтали, чтобы занять её в позе защитника.</span>`;
+        } else if (state.selectingRiftCell) {
+          extra = `<br/><span style="color:var(--rift); font-weight:600;">Выберите пустую клетку в радиусе 1 клетки, чтобы создать разлом (предыдущий разлом этой фигуры исчезнет).</span>`;
         } else if (selected.type === "bird" && state.preferLeapPush) {
-          extra = `<br/><span style="color:var(--leap); font-weight:600;">Включён режим «Толчок с перебросом»: цель перелетает одну фигуру (удаляется только за пределами поля).</span>`;
+          extra = `<br/><span style="color:var(--leap); font-weight:600;">Включён режим «Толчок с перебросом»: цель перелетает одну фигуру.</span>`;
+        } else if (selected.type === "quad") {
+          const huntCount = actions.filter(a => a.kind === "packHunt").length;
+          if (huntCount > 0) {
+            extra = `<br/><span style="color:var(--danger); font-weight:600;">Доступна «Охота стаей» (${huntCount} цель подсвечена красным).</span>`;
+          }
         }
         infoEl.innerHTML = `<strong>${meta.name}</strong> (${selected.side === "top" ? "Верх" : "Низ"})<br/>${meta.desc}${extra}`;
 
@@ -1441,6 +1595,16 @@
         } else {
           btnLeap.style.display = "none";
         }
+
+        if (selected.type === "ground" && selected.side === state.turn && canAct) {
+          const canCreateRift = getRiftCellOptions(selected).length > 0;
+          btnRift.style.display = "inline-block";
+          btnRift.disabled = !canCreateRift;
+          btnRift.className = state.selectingRiftCell ? "active-rift" : "";
+          btnRift.textContent = state.selectingRiftCell ? "Отменить создание разлома" : "Создать разлом (1 кл.)";
+        } else {
+          btnRift.style.display = "none";
+        }
       } else {
         infoEl.innerHTML = canAct
           ? "Кликните на свою фигуру, чтобы увидеть ходы и действия."
@@ -1449,13 +1613,13 @@
         btnGuard.className = "";
         btnGuard.textContent = "Поза защитника (2 клетки)";
         btnLeap.style.display = "none";
+        btnRift.style.display = "none";
       }
 
       const logEl = document.getElementById("log");
       logEl.innerHTML = state.logs.map(l => `<div class="log-item">${l}</div>`).join("");
     }
 
-    // Управление окном правил
     const rulesModal = document.getElementById("rulesModal");
     document.getElementById("btnRules").addEventListener("click", () => {
       rulesModal.classList.add("open");
@@ -1484,6 +1648,7 @@
       const selected = state.pieces.find(p => p.id === state.selectedId);
       if (!selected || selected.type !== "leader" || selected.side !== state.turn) return;
       state.preferLeapPush = false;
+      state.selectingRiftCell = false;
       if (selected.guard) {
         state.selectingUnguardCell = !state.selectingUnguardCell;
         state.selectingGuardCell = false;
@@ -1498,7 +1663,19 @@
       if (!isMyTurn()) return;
       const selected = state.pieces.find(p => p.id === state.selectedId);
       if (!selected || selected.type !== "bird" || selected.side !== state.turn) return;
+      state.selectingRiftCell = false;
       state.preferLeapPush = !state.preferLeapPush;
+      render();
+    });
+
+    document.getElementById("btnRiftMode").addEventListener("click", () => {
+      if (!isMyTurn()) return;
+      const selected = state.pieces.find(p => p.id === state.selectedId);
+      if (!selected || selected.type !== "ground" || selected.side !== state.turn) return;
+      state.preferLeapPush = false;
+      state.selectingGuardCell = false;
+      state.selectingUnguardCell = false;
+      state.selectingRiftCell = !state.selectingRiftCell;
       render();
     });
 
@@ -1506,6 +1683,7 @@
       state.selectedId = null;
       state.selectingGuardCell = false;
       state.selectingUnguardCell = false;
+      state.selectingRiftCell = false;
       state.preferLeapPush = false;
       render();
     });
@@ -1520,6 +1698,7 @@
           state: {
             turn: state.turn,
             pieces: state.pieces,
+            rifts: state.rifts,
             eggs: state.eggs,
             pendingCaptures: state.pendingCaptures,
             winner: state.winner,
