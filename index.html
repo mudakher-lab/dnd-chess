@@ -86,6 +86,7 @@
     button.active-mode { border-color: var(--guard-hint); color: var(--guard-hint); }
     button.active-leap { border-color: var(--leap); color: var(--leap); background: rgba(192, 132, 252, 0.14); }
     button.active-rift { border-color: var(--rift); color: #fdba74; background: rgba(249, 115, 22, 0.18); }
+    button.active-seal { border-color: var(--ok); color: #dcffec; background: rgba(88, 196, 136, 0.18); }
     button.btn-primary {
       border-color: var(--ok);
       color: #dcffec;
@@ -225,6 +226,11 @@
       background: radial-gradient(circle, rgba(5,4,7,0.92) 30%, rgba(249,115,22,0.5) 75%, transparent 100%);
       color: #fdba74;
     }
+    .fx-burst.seal {
+      border: 3px solid var(--ok);
+      background: radial-gradient(circle, rgba(88,196,136,0.48) 0%, rgba(88,196,136,0) 72%);
+      color: #dcffec;
+    }
     .fx-burst.eat {
       border: 3px solid #ff7b54;
       background: radial-gradient(circle, rgba(255,123,84,0.52) 0%, rgba(224,90,109,0.18) 60%, transparent 100%);
@@ -272,6 +278,7 @@
     .cell.leap-hint { box-shadow: inset 0 0 0 3px var(--leap); }
     .cell.guard-hint { box-shadow: inset 0 0 0 3px var(--guard-hint); }
     .cell.rift-hint { box-shadow: inset 0 0 0 3px var(--rift); }
+    .cell.seal-hint { box-shadow: inset 0 0 0 3px var(--ok); }
     .rift-hole {
       position: absolute;
       width: 44px;
@@ -287,6 +294,14 @@
       justify-content: center;
       font-size: 13px;
       color: #fdba74;
+    }
+    .rift-hole.rift-top {
+      border-color: var(--accent-2);
+      box-shadow: inset 0 0 12px #000, 0 0 8px rgba(90, 169, 230, 0.45);
+    }
+    .rift-hole.rift-bot {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 12px #000, 0 0 8px rgba(217, 155, 67, 0.45);
     }
     .cell-egg {
       position: absolute;
@@ -538,6 +553,7 @@
           <button id="btnGuard">Поза защитника (2 клетки)</button>
           <button id="btnLeapMode" style="display:none;">Режим: Толчок с перебросом</button>
           <button id="btnRiftMode" style="display:none;">Создать разлом (1 кл.)</button>
+          <button id="btnSealRiftMode" style="display:none;">Закрыть разлом (1 кл.)</button>
           <button id="btnDeselect">Снять выбор</button>
         </div>
       </div>
@@ -545,7 +561,7 @@
       <div class="card">
         <h2>Подсказка по цветам рамок</h2>
         <div class="muted">
-          • <span style="color:var(--ok); font-weight:700;">Зелёная рамка</span> — доступный ход<br/>
+          • <span style="color:var(--ok); font-weight:700;">Зелёная рамка</span> — доступный ход или закрытие разлома<br/>
           • <span style="color:var(--danger); font-weight:700;">Красная рамка</span> — толчок / разгон / охота стаей<br/>
           • <span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — толчок с перебросом (Птица)<br/>
           • <span style="color:var(--guard-hint); font-weight:700;">Голубая рамка</span> — выбор клетки для позы защитника / возврата из неё<br/>
@@ -630,6 +646,7 @@
             <li>Фигуры в основном <strong>толкают</strong> противника и занимают его клетку (если за спиной цели есть место для сдвига).</li>
             <li>Если толкнуть фигуру <strong>за пределы поля</strong> или в <strong>разлом</strong> (дыру в поле), она выбывает из игры.</li>
             <li>Если за спиной цели стоит препятствие (не разлом и не край поля) и сдвинуть цель невозможно — обычный толчок не проходит.</li>
+            <li>Если у какой-либо стороны выбывают с поля <strong>все наземные</strong>, все разломы этой стороны автоматически закрываются.</li>
           </ul>
         </div>
 
@@ -666,7 +683,8 @@
               <img src="./assets/ground_bot.png" alt="Наземный" />
               <div class="muted">
                 <strong>Наземный (◡)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали/горизонтали либо на <strong>1 клетку по диагонали</strong>. Удар с разгоном толкает врага на 1 клетку и занимает его место.<br/>
-                • <strong>Способность «Разлом»:</strong> в радиусе <strong>1 клетки</strong> вокруг себя (включая диагонали) Наземный может создать на пустой клетке <strong>разлом</strong> (дыру), в которую проваливаются фигуры. У каждого Наземного может быть только <strong>1 свой разлом</strong> — при создании нового старый разлом этого же Наземного исчезает.
+                • <strong>Способность «Разлом»:</strong> в радиусе <strong>1 клетки</strong> вокруг себя (включая диагонали) Наземный может создать на пустой клетке <strong>разлом</strong> (дыру), в которую проваливаются фигуры. У каждого Наземного может быть только <strong>1 свой разлом</strong> — при создании нового старый разлом этого же Наземного исчезает.<br/>
+                • <strong>Закрытие разлома:</strong> в радиусе <strong>1 клетки</strong> вокруг себя Наземный может закрыть любой разлом (свой или вражеский). При потере всех наземных команды все её разломы закрываются автоматически.
               </div>
             </div>
 
@@ -674,7 +692,8 @@
               <img src="./assets/quad_bot.png" alt="Четырёхлапы" />
               <div class="muted">
                 <strong>Четырёхлапы (⊓)</strong> — ходит и толкает на <strong>1 клетку вперёд или вбок</strong> (назад ходить и толкать не может).<br/>
-                • <strong>Способность «Охота стаей»:</strong> если рядом с фигурой противника в радиусе <strong>1 клетки</strong> (по горизонтали, вертикали или диагонали) находятся <strong>два ваших Четырёхлапых</strong>, они могут сожрать эту фигуру (удалить её с поля), а атакующий Четырёхлапый встаёт на её место. Если возможны и толчок, и охота стаей — срабатывает охота стаей.
+                • <strong>Толкает</strong> на 1 клетку.<br/>
+                • <strong>«Охота стаей»:</strong> если рядом с фигурой противника в радиусе <strong>1 клетки</strong> (по горизонтали, вертикали или диагонали) находятся <strong>два ваших Четырёхлапых</strong>, они могут сожрать эту фигуру (удалить её с поля), а атакующий Четырёхлапый встаёт на её место. Если возможны и толчок, и охота стаей — срабатывает охота стаей.
               </div>
             </div>
           </div>
@@ -683,7 +702,7 @@
         <div class="rule-section">
           <h3>4. Подсказки по цветам на доске</h3>
           <ul>
-            <li><span style="color:var(--ok); font-weight:700;">Зелёная рамка</span> — пустая клетка, куда можно пойти.</li>
+            <li><span style="color:var(--ok); font-weight:700;">Зелёная рамка</span> — пустая клетка, куда можно пойти, или разлом, который можно закрыть.</li>
             <li><span style="color:var(--danger); font-weight:700;">Красная рамка</span> — цель для толчка, разгона или «Охоты стаей».</li>
             <li><span style="color:var(--leap); font-weight:700;">Фиолетовая рамка</span> — толчок с перебросом (у Птицы).</li>
             <li><span style="color:var(--guard-hint); font-weight:700;">Голубая рамка</span> — выбор клетки для позы защитника Вожака или выхода из неё.</li>
@@ -719,7 +738,7 @@
       leader: { name: "Вожак", sym: "♔", tag: "Вожак", desc: "1 клетка в любом направлении (толкает на 1 клетку). Может принять позу защитника (2 клетки — толкают только 2 врага) и вернуться на одну из занятых клеток. Вожака можно только толкать, перебрасывать нельзя." },
       shaman: { name: "Шаман", sym: "Ψ", tag: "Шаман", desc: "1–2 клетки по вертикали/горизонтали. Толкает на 2 клетки. На толчок на 1 клетку может ответить толчком на 2." },
       bird:   { name: "Птица", sym: "❖", tag: "Птица", desc: "1–3 клетки по прямой или диагонали, перелетает фигуры. Толкает на 1 клетку и умеет «толчок с перебросом» через одну мешающую фигуру (выбывает цель только за пределами поля или в разломе; Вожака перебрасывать нельзя)." },
-      ground: { name: "Наземный", sym: "◡", tag: "Назем", desc: "1–2 клетки по вертикали/горизонтали или 1 клетка по диагонали. Удар с разгоном толкает на 1 клетку и занимает клетку врага. Создаёт 1 свой разлом в радиусе 1 клетки (старый разлом этой фигуры заменяется)." },
+      ground: { name: "Наземный", sym: "◡", tag: "Назем", desc: "1–2 клетки по вертикали/горизонтали или 1 клетка по диагонали. Удар с разгоном толкает на 1 клетку и занимает клетку врага. Создаёт 1 свой разлом и закрывает любые разломы в радиусе 1 клетки; при потере всех наземных команды её разломы закрываются." },
       quad:   { name: "Четырёхлапы", sym: "⊓", tag: "Четырёхлапы", desc: "1 клетка вперёд или вбок (назад ходить и толкать не может). Толкает на 1 клетку. «Охота стаей»: если рядом с целью в радиусе 1 клетки есть 2 ваших Четырёхлапых, цель съедается и вы встаёте на её место." }
     };
 
@@ -823,6 +842,7 @@
         selectingGuardCell: false,
         selectingUnguardCell: false,
         selectingRiftCell: false,
+        selectingSealRiftCell: false,
         preferLeapPush: false,
         pieces,
         rifts: [],
@@ -1095,6 +1115,7 @@
         selectingGuardCell: false,
         selectingUnguardCell: false,
         selectingRiftCell: false,
+        selectingSealRiftCell: false,
         preferLeapPush: false
       };
 
@@ -1335,6 +1356,22 @@
       return (state.rifts || []).find(rf => rf.r === r && rf.c === c) || null;
     }
 
+    function cleanupOrphanedTeamRifts() {
+      const sides = ["top", "bot"];
+      for (const side of sides) {
+        const hasGround = state.pieces.some(p => p.side === side && p.type === "ground");
+        if (!hasGround) {
+          const beforeCount = (state.rifts || []).length;
+          state.rifts = (state.rifts || []).filter(rf => rf.side !== side);
+          const removedCount = beforeCount - state.rifts.length;
+          if (removedCount > 0) {
+            const sideName = side === "top" ? "Синяя (Верх)" : "Золото (Низ)";
+            log(`🔒 Все наземные стороны «${sideName}» выбыли — её разломы (${removedCount}) автоматически закрылись.`);
+          }
+        }
+      }
+    }
+
     function forwardDir(side) {
       return side === "top" ? 1 : -1;
     }
@@ -1370,6 +1407,24 @@
           if (pieceAt(nr, nc)) continue;
           if (riftAt(nr, nc)) continue;
           opts.push({ r: nr, c: nc });
+        }
+      }
+      return opts;
+    }
+
+    function getSealRiftCellOptions(groundPiece) {
+      if (!groundPiece || groundPiece.type !== "ground") return [];
+      const opts = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = groundPiece.r + dr;
+          const nc = groundPiece.c + dc;
+          if (!inBounds(nr, nc)) continue;
+          const rf = riftAt(nr, nc);
+          if (rf) {
+            opts.push({ r: nr, c: nc, rift: rf });
+          }
         }
       }
       return opts;
@@ -1682,12 +1737,14 @@
     }
 
     function finishLocalMove(prevPieces, burstInfo = null, customEjections = []) {
+      cleanupOrphanedTeamRifts();
       const justFinishedSide = state.turn;
       const incomingTurnSide = justFinishedSide === "top" ? "bot" : "top";
       state.selectedId = null;
       state.selectingGuardCell = false;
       state.selectingUnguardCell = false;
       state.selectingRiftCell = false;
+      state.selectingSealRiftCell = false;
       state.preferLeapPush = false;
       state.turn = incomingTurnSide;
       const newlyTakenEggs = processEggsOnReturnTurn(justFinishedSide, incomingTurnSide);
@@ -1828,7 +1885,19 @@
         }
       }
 
-      if (selected && !state.selectingGuardCell && !state.selectingUnguardCell && !state.selectingRiftCell) {
+      if (selected && selected.type === "ground" && state.selectingSealRiftCell) {
+        const chosenSeal = getSealRiftCellOptions(selected).find(o => o.r === r && o.c === c);
+        if (chosenSeal) {
+          const prevPieces = state.pieces.map(p => ({ ...p }));
+          const ownerTag = chosenSeal.rift.side === selected.side ? "свой" : "вражеский";
+          state.rifts = (state.rifts || []).filter(rf => !(rf.r === r && rf.c === c));
+          log(`🪨 Наземный (${selected.side === "top" ? "Синий" : "Золото"}) закрыл ${ownerTag} разлом на (${r + 1}, ${c + 1}).`);
+          finishLocalMove(prevPieces, { r, c, variant: "seal", glyph: "🪨" });
+          return;
+        }
+      }
+
+      if (selected && !state.selectingGuardCell && !state.selectingUnguardCell && !state.selectingRiftCell && !state.selectingSealRiftCell) {
         const matching = getActionsForPiece(selected).filter(a => a.r === r && a.c === c);
         if (matching.length > 0) {
           const huntAct = matching.find(a => a.kind === "packHunt");
@@ -1855,6 +1924,7 @@
       state.selectingGuardCell = false;
       state.selectingUnguardCell = false;
       state.selectingRiftCell = false;
+      state.selectingSealRiftCell = false;
       state.preferLeapPush = false;
       render();
     }
@@ -1902,11 +1972,12 @@
       }
 
       const selected = canAct ? state.pieces.find(p => p.id === state.selectedId) : null;
-      const actions = (selected && !state.selectingGuardCell && !state.selectingUnguardCell && !state.selectingRiftCell)
-        ? getActionsForPiece(selected) : [];
+      const hasSubMode = state.selectingGuardCell || state.selectingUnguardCell || state.selectingRiftCell || state.selectingSealRiftCell;
+      const actions = (selected && !hasSubMode) ? getActionsForPiece(selected) : [];
       const guardOpts = (selected && state.selectingGuardCell) ? getGuardCellOptions(selected) : [];
       const unguardOpts = (selected && state.selectingUnguardCell) ? getUnguardCellOptions(selected) : [];
       const riftOpts = (selected && state.selectingRiftCell) ? getRiftCellOptions(selected) : [];
+      const sealOpts = (selected && state.selectingSealRiftCell) ? getSealRiftCellOptions(selected) : [];
 
       const boardEl = document.getElementById("board");
       boardEl.className = "board" + (canAct ? "" : " locked");
@@ -1917,9 +1988,10 @@
           const cell = document.createElement("div");
           cell.className = "cell";
 
-          if (riftAt(r, c)) {
+          const rf = riftAt(r, c);
+          if (rf) {
             const hole = document.createElement("div");
-            hole.className = "rift-hole";
+            hole.className = "rift-hole " + (rf.side === "top" ? "rift-top" : "rift-bot");
             hole.textContent = "🕳";
             cell.appendChild(hole);
           }
@@ -1969,6 +2041,10 @@
             cell.classList.add("rift-hint");
           }
 
+          if (sealOpts.some(o => o.r === r && o.c === c)) {
+            cell.classList.add("seal-hint");
+          }
+
           if (p) {
             const meta = PIECE_META[p.type];
             const animCls = pieceAnimClasses.get(p.id) || "";
@@ -2012,6 +2088,7 @@
       const btnGuard = document.getElementById("btnGuard");
       const btnLeap = document.getElementById("btnLeapMode");
       const btnRift = document.getElementById("btnRiftMode");
+      const btnSealRift = document.getElementById("btnSealRiftMode");
 
       if (selected) {
         const meta = PIECE_META[selected.type];
@@ -2024,6 +2101,8 @@
           extra = `<br/><span style="color:var(--guard-hint); font-weight:600;">Выберите подсвеченную клетку по вертикали или горизонтали, чтобы занять её в позе защитника.</span>`;
         } else if (state.selectingRiftCell) {
           extra = `<br/><span style="color:var(--rift); font-weight:600;">Выберите пустую клетку в радиусе 1 клетки, чтобы создать разлом (предыдущий разлом этой фигуры исчезнет).</span>`;
+        } else if (state.selectingSealRiftCell) {
+          extra = `<br/><span style="color:var(--ok); font-weight:600;">Выберите подсвеченный разлом (свой или вражеский) в радиусе 1 клетки, чтобы закрыть его.</span>`;
         } else if (selected.type === "bird" && state.preferLeapPush) {
           extra = `<br/><span style="color:var(--leap); font-weight:600;">Включён режим «Толчок с перебросом»: цель перелетает одну фигуру.</span>`;
         } else if (selected.type === "quad") {
@@ -2062,8 +2141,15 @@
           btnRift.disabled = !canCreateRift;
           btnRift.className = state.selectingRiftCell ? "active-rift" : "";
           btnRift.textContent = state.selectingRiftCell ? "Отменить создание разлома" : "Создать разлом (1 кл.)";
+
+          const canSealRift = getSealRiftCellOptions(selected).length > 0;
+          btnSealRift.style.display = "inline-block";
+          btnSealRift.disabled = !canSealRift;
+          btnSealRift.className = state.selectingSealRiftCell ? "active-seal" : "";
+          btnSealRift.textContent = state.selectingSealRiftCell ? "Отменить закрытие разлома" : "Закрыть разлом (1 кл.)";
         } else {
           btnRift.style.display = "none";
+          btnSealRift.style.display = "none";
         }
       } else {
         if (!joinedRoomId) {
@@ -2080,6 +2166,7 @@
         btnGuard.textContent = "Поза защитника (2 клетки)";
         btnLeap.style.display = "none";
         btnRift.style.display = "none";
+        btnSealRift.style.display = "none";
       }
 
       const logEl = document.getElementById("log");
@@ -2109,6 +2196,7 @@
       if (!selected || selected.type !== "leader" || selected.side !== state.turn) return;
       state.preferLeapPush = false;
       state.selectingRiftCell = false;
+      state.selectingSealRiftCell = false;
       if (selected.guard) {
         state.selectingUnguardCell = !state.selectingUnguardCell;
         state.selectingGuardCell = false;
@@ -2124,6 +2212,7 @@
       const selected = state.pieces.find(p => p.id === state.selectedId);
       if (!selected || selected.type !== "bird" || selected.side !== state.turn) return;
       state.selectingRiftCell = false;
+      state.selectingSealRiftCell = false;
       state.preferLeapPush = !state.preferLeapPush;
       render();
     });
@@ -2135,7 +2224,20 @@
       state.preferLeapPush = false;
       state.selectingGuardCell = false;
       state.selectingUnguardCell = false;
+      state.selectingSealRiftCell = false;
       state.selectingRiftCell = !state.selectingRiftCell;
+      render();
+    });
+
+    document.getElementById("btnSealRiftMode").addEventListener("click", () => {
+      if (!isMyTurn()) return;
+      const selected = state.pieces.find(p => p.id === state.selectedId);
+      if (!selected || selected.type !== "ground" || selected.side !== state.turn) return;
+      state.preferLeapPush = false;
+      state.selectingGuardCell = false;
+      state.selectingUnguardCell = false;
+      state.selectingRiftCell = false;
+      state.selectingSealRiftCell = !state.selectingSealRiftCell;
       render();
     });
 
@@ -2144,6 +2246,7 @@
       state.selectingGuardCell = false;
       state.selectingUnguardCell = false;
       state.selectingRiftCell = false;
+      state.selectingSealRiftCell = false;
       state.preferLeapPush = false;
       render();
     });
