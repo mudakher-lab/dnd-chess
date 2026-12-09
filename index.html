@@ -99,6 +99,12 @@
       background: rgba(217, 155, 67, 0.14);
       font-weight: 600;
     }
+    button.btn-skins {
+      border-color: var(--leap);
+      color: #f3d9ff;
+      background: rgba(192, 132, 252, 0.14);
+      font-weight: 600;
+    }
     .main {
       display: grid;
       grid-template-columns: minmax(320px, 1fr) 340px;
@@ -149,11 +155,15 @@
       display: grid;
       grid-template-columns: repeat(5, 66px);
       grid-template-rows: repeat(10, 66px);
-      background: #1c1824 url("./assets/board_bg.png") center / 100% 100% no-repeat;
+      background-color: #1c1824;
+      background-position: center;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
       border: 2px solid #4c425c;
       border-radius: 10px;
       overflow: hidden;
       box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      transition: background-image 0.3s ease;
     }
     .board.locked {
       opacity: 0.92;
@@ -511,6 +521,66 @@
     @media (max-width: 500px) { .form-grid { grid-template-columns: 1fr; } }
     .form-field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
     .form-field input, .form-field select { width: 100%; }
+
+    /* Панель выбора скинов */
+    .skins-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .skin-item {
+      background: var(--panel-2);
+      border: 2px solid #3c344a;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .skin-item:hover { border-color: var(--accent); }
+    .skin-item.selected {
+      border-color: var(--ok);
+      background: rgba(88, 196, 136, 0.12);
+      box-shadow: 0 0 8px rgba(88, 196, 136, 0.2);
+    }
+    .skin-preview-board {
+      width: 100%;
+      height: 80px;
+      border-radius: 6px;
+      background-size: cover;
+      background-position: center;
+      border: 1px solid #4c425c;
+    }
+    .skin-preview-pieces-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      background: #191420;
+      border-radius: 6px;
+      width: 100%;
+      padding: 4px;
+      border: 1px solid #362f42;
+    }
+    .skin-preview-pieces-row img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+    .skin-name {
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .skin-desc {
+      font-size: 10px;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -522,6 +592,7 @@
 
     <div class="net-bar">
       <button id="btnOpenLobby" type="button">🚪 Выбор / создание комнаты</button>
+      <button id="btnOpenSkins" class="btn-skins" type="button">🎨 Оформление</button>
       <button id="btnRules" class="btn-rules" type="button">📖 Правила игры</button>
       <span id="turnBadge" class="turn-badge turn-bot">Ход: Нижняя сторона (Золото)</span>
       <button id="btnReset">Новая игра</button>
@@ -573,6 +644,35 @@
       <div class="card">
         <h2>Журнал событий</h2>
         <div id="log" class="log"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Окно выбора скинов -->
+  <div id="skinsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="skinsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="skinsTitle">🎨 Выберите оформление игры</h2>
+        <button id="btnCloseSkinsTop" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="rule-section">
+          <h3>Фон игровой доски</h3>
+          <div class="skins-grid" id="boardSkinsGrid">
+            <!-- Заполняется динамически -->
+          </div>
+        </div>
+
+        <div class="rule-section">
+          <h3>Набор фигурок (Сет армии)</h3>
+          <p class="muted" style="margin-bottom: 8px;">Изменяет вид всех фигур на доске одновременно:</p>
+          <div class="skins-grid" id="pieceSkinsGrid">
+            <!-- Заполняется динамически -->
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCloseSkinsBottom" class="btn-primary" type="button">Применить</button>
       </div>
     </div>
   </div>
@@ -654,7 +754,7 @@
           <h3>3. Фигуры и их способности</h3>
           <div class="piece-rule-grid">
             <div class="piece-rule-item">
-              <img src="./assets/leader_bot.png" alt="Вожак" />
+              <img id="ruleLeaderImg" src="./assets/leader_bot.png" alt="Вожак" />
               <div class="muted">
                 <strong>Вожак (♔)</strong> — ходит на <strong>1 клетку</strong> в любом направлении (по вертикали, горизонтали или диагонали) и <strong>толкает</strong> вражеские фигуры на <strong>1 клетку</strong>.<br/>
                 • <strong>Поза защитника:</strong> занимает <strong>2 соседние клетки</strong>. Сдвинуть Вожака в этой позе могут только <strong>2 вражеские фигуры</strong>, стоящие рядом с ним. Позу можно свернуть обратно на одну из занятых клеток.<br/>
@@ -663,7 +763,7 @@
             </div>
 
             <div class="piece-rule-item">
-              <img src="./assets/shaman_bot.png" alt="Шаман" />
+              <img id="ruleShamanImg" src="./assets/shaman_bot.png" alt="Шаман" />
               <div class="muted">
                 <strong>Шаман (Ψ)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали или горизонтали (через фигуры не прыгает).<br/>
                 • Толкает врага на <strong>2 клетки</strong>.
@@ -671,7 +771,7 @@
             </div>
 
             <div class="piece-rule-item">
-              <img src="./assets/bird_bot.png" alt="Птица" />
+              <img id="ruleBirdImg" src="./assets/bird_bot.png" alt="Птица" />
               <div class="muted">
                 <strong>Птица (❖)</strong> — ходит на <strong>1–3 клетки</strong> по прямой или диагонали и умеет <strong>перелетать</strong> через свои и чужие фигуры.<br/>
                 • Обычный толчок сдвигает врага на <strong>1 клетку</strong>.<br/>
@@ -680,7 +780,7 @@
             </div>
 
             <div class="piece-rule-item">
-              <img src="./assets/ground_bot.png" alt="Наземный" />
+              <img id="ruleGroundImg" src="./assets/ground_bot.png" alt="Наземный" />
               <div class="muted">
                 <strong>Наземный (◡)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали/горизонтали либо на <strong>1 клетку по диагонали</strong>. Удар с разгоном толкает врага на 1 клетку и занимает его место.<br/>
                 • <strong>Способность «Разлом»:</strong> в радиусе <strong>1 клетки</strong> вокруг себя (включая диагонали) Наземный может создать на пустой клетке <strong>разлом</strong> (дыру), в которую проваливаются фигуры. У каждого Наземного может быть только <strong>1 свой разлом</strong> — при создании нового старый разлом этого же Наземного исчезает.<br/>
@@ -689,7 +789,7 @@
             </div>
 
             <div class="piece-rule-item">
-              <img src="./assets/quad_bot.png" alt="Четырёхлапы" />
+              <img id="ruleQuadImg" src="./assets/quad_bot.png" alt="Четырёхлапы" />
               <div class="muted">
                 <strong>Четырёхлапы (⊓)</strong> — ходит и толкает на <strong>1 клетку вперёд или вбок</strong> (назад ходить и толкать не может).<br/>
                 • <strong>Толкает</strong> на 1 клетку.<br/>
@@ -720,17 +820,72 @@
     const ROWS = 10;
     const COLS = 5;
 
+    // Конфигурация доступных скинов доски
+    const BOARD_SKINS = {
+      desert: {
+        name: "🏜 Пустынный каньон",
+        url: "./assets/board_bg.png"
+      },
+      stone: {
+        name: "🪨 Древний камень",
+        url: "./assets/board_stone.png"
+      },
+      meadow: {
+        name: "🌿 Лесная поляна",
+        url: "./assets/board_meadow.png"
+      }
+    };
+
+    // Конфигурация ТЕМАТИЧЕСКИХ НАБОРОВ фигурок
+    const PIECE_SKINS = {
+      default: {
+        name: "🏺 Тотемы Диких Земель",
+        desc: "Классические самобытные тотемы",
+        pieces: {
+          leader: { top: "./assets/leader_top.png", bot: "./assets/leader_bot.png" },
+          shaman: { top: "./assets/shaman_top.png", bot: "./assets/shaman_bot.png" },
+          bird:   { top: "./assets/bird_top.png",   bot: "./assets/bird_bot.png" },
+          ground: { top: "./assets/ground_top.png", bot: "./assets/ground_bot.png" },
+          quad:   { top: "./assets/quad_top.png",   bot: "./assets/quad_bot.png" }
+        }
+      },
+      fantasy: {
+        name: "⚔️ Фэнтези Миниатюры",
+        desc: "Рыцари, шаманы и звери в деталях",
+        pieces: {
+          leader: { top: "./assets/fantasy_leader_top.png", bot: "./assets/fantasy_leader_bot.png" },
+          shaman: { top: "./assets/fantasy_shaman_top.png", bot: "./assets/fantasy_shaman_bot.png" },
+          bird:   { top: "./assets/fantasy_bird_top.png",   bot: "./assets/fantasy_bird_bot.png" },
+          ground: { top: "./assets/fantasy_ground_top.png", bot: "./assets/fantasy_ground_bot.png" },
+          quad:   { top: "./assets/fantasy_quad_top.png",   bot: "./assets/fantasy_quad_bot.png" }
+        }
+      },
+      wooden: {
+        name: "🪵 Резное Дерево",
+        desc: "Тяжёлые деревянные фишки-тотемы",
+        pieces: {
+          leader: { top: "./assets/wood_leader_top.png", bot: "./assets/wood_leader_bot.png" },
+          shaman: { top: "./assets/wood_shaman_top.png", bot: "./assets/wood_shaman_bot.png" },
+          bird:   { top: "./assets/wood_bird_top.png",   bot: "./assets/wood_bird_bot.png" },
+          ground: { top: "./assets/wood_ground_top.png", bot: "./assets/wood_ground_bot.png" },
+          quad:   { top: "./assets/wood_quad_top.png",   bot: "./assets/wood_quad_bot.png" }
+        }
+      }
+    };
+
+    // Текущие активные скины (сохраняются в localStorage)
+    let currentBoardSkin = localStorage.getItem("dnd_board_skin") || "desert";
+    let currentPieceSkin = localStorage.getItem("dnd_piece_skin") || "default";
+
+    function getPieceAsset(type, side) {
+      const skin = PIECE_SKINS[currentPieceSkin] || PIECE_SKINS.default;
+      return skin.pieces[type]?.[side] || PIECE_SKINS.default.pieces[type]?.[side] || "";
+    }
+
     const ASSET_PATHS = {
       eggs: {
         top: "./assets/egg_top.png",
         bot: "./assets/egg_top.png"
-      },
-      pieces: {
-        leader: { top: "./assets/leader_top.png", bot: "./assets/leader_bot.png" },
-        shaman: { top: "./assets/shaman_top.png", bot: "./assets/shaman_bot.png" },
-        bird:   { top: "./assets/bird_top.png",   bot: "./assets/bird_bot.png" },
-        ground: { top: "./assets/ground_top.png", bot: "./assets/ground_bot.png" },
-        quad:   { top: "./assets/quad_top.png",   bot: "./assets/quad_bot.png" }
       }
     };
 
@@ -901,7 +1056,7 @@
       if (options.fadeOut) mover.style.opacity = "1";
 
       const img = document.createElement("img");
-      img.src = ASSET_PATHS.pieces[pieceSnapshot.type]?.[pieceSnapshot.side] || "";
+      img.src = getPieceAsset(pieceSnapshot.type, pieceSnapshot.side);
       img.alt = PIECE_META[pieceSnapshot.type]?.name || "";
       mover.appendChild(img);
       fxLayer.appendChild(mover);
@@ -1736,6 +1891,20 @@
       return newlyTakenIndices;
     }
 
+    function updateRulesPreviewImages() {
+      const items = [
+        { id: "ruleLeaderImg", type: "leader" },
+        { id: "ruleShamanImg", type: "shaman" },
+        { id: "ruleBirdImg", type: "bird" },
+        { id: "ruleGroundImg", type: "ground" },
+        { id: "ruleQuadImg", type: "quad" }
+      ];
+      for (const it of items) {
+        const el = document.getElementById(it.id);
+        if (el) el.src = getPieceAsset(it.type, "bot");
+      }
+    }
+
     function finishLocalMove(prevPieces, burstInfo = null, customEjections = []) {
       cleanupOrphanedTeamRifts();
       const justFinishedSide = state.turn;
@@ -1952,6 +2121,11 @@
     }
 
     function render() {
+      // Обновляем скин доски
+      const boardEl = document.getElementById("board");
+      const boardSkinUrl = BOARD_SKINS[currentBoardSkin]?.url || BOARD_SKINS.desert.url;
+      boardEl.style.backgroundImage = `url("${boardSkinUrl}")`;
+
       const canAct = isMyTurn();
       const badge = document.getElementById("turnBadge");
       const turnSideText = state.turn === "top" ? "Верхняя сторона (Синяя)" : "Нижняя сторона (Золото)";
@@ -1979,7 +2153,6 @@
       const riftOpts = (selected && state.selectingRiftCell) ? getRiftCellOptions(selected) : [];
       const sealOpts = (selected && state.selectingSealRiftCell) ? getSealRiftCellOptions(selected) : [];
 
-      const boardEl = document.getElementById("board");
       boardEl.className = "board" + (canAct ? "" : " locked");
       boardEl.innerHTML = "";
 
@@ -2054,7 +2227,7 @@
 
             const img = document.createElement("img");
             img.className = "piece-img";
-            img.src = ASSET_PATHS.pieces[p.type][p.side];
+            img.src = getPieceAsset(p.type, p.side);
             img.alt = meta.name;
 
             const fallback = document.createElement("div");
@@ -2171,7 +2344,67 @@
 
       const logEl = document.getElementById("log");
       logEl.innerHTML = state.logs.map(l => `<div class="log-item">${l}</div>`).join("");
+
+      updateRulesPreviewImages();
     }
+
+    // Логика модального окна Скинов
+    const skinsModal = document.getElementById("skinsModal");
+    const boardSkinsGrid = document.getElementById("boardSkinsGrid");
+    const pieceSkinsGrid = document.getElementById("pieceSkinsGrid");
+
+    function renderSkinsMenu() {
+      boardSkinsGrid.innerHTML = "";
+      for (const [key, b] of Object.entries(BOARD_SKINS)) {
+        const item = document.createElement("div");
+        item.className = "skin-item" + (key === currentBoardSkin ? " selected" : "");
+        item.innerHTML = `
+          <div class="skin-preview-board" style="background-image: url('${b.url}')"></div>
+          <div class="skin-name">${b.name}</div>
+        `;
+        item.addEventListener("click", () => {
+          currentBoardSkin = key;
+          localStorage.setItem("dnd_board_skin", key);
+          renderSkinsMenu();
+          render();
+        });
+        boardSkinsGrid.appendChild(item);
+      }
+
+      pieceSkinsGrid.innerHTML = "";
+      for (const [key, p] of Object.entries(PIECE_SKINS)) {
+        const item = document.createElement("div");
+        item.className = "skin-item" + (key === currentPieceSkin ? " selected" : "");
+        item.innerHTML = `
+          <div class="skin-preview-pieces-row">
+            <img src="${p.pieces.leader.bot}" alt="Вожак" />
+            <img src="${p.pieces.shaman.bot}" alt="Шаман" />
+            <img src="${p.pieces.bird.bot}" alt="Птица" />
+            <img src="${p.pieces.ground.bot}" alt="Наземный" />
+            <img src="${p.pieces.quad.bot}" alt="Четырёхлапы" />
+          </div>
+          <div class="skin-name">${p.name}</div>
+          <div class="skin-desc">${p.desc}</div>
+        `;
+        item.addEventListener("click", () => {
+          currentPieceSkin = key;
+          localStorage.setItem("dnd_piece_skin", key);
+          renderSkinsMenu();
+          render();
+        });
+        pieceSkinsGrid.appendChild(item);
+      }
+    }
+
+    document.getElementById("btnOpenSkins").addEventListener("click", () => {
+      renderSkinsMenu();
+      skinsModal.classList.add("open");
+    });
+    document.getElementById("btnCloseSkinsTop").addEventListener("click", () => skinsModal.classList.remove("open"));
+    document.getElementById("btnCloseSkinsBottom").addEventListener("click", () => skinsModal.classList.remove("open"));
+    skinsModal.addEventListener("click", (e) => {
+      if (e.target === skinsModal) skinsModal.classList.remove("open");
+    });
 
     document.getElementById("btnOpenLobby").addEventListener("click", openLobby);
 
