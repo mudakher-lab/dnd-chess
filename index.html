@@ -522,10 +522,9 @@
     .form-field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
     .form-field input, .form-field select { width: 100%; }
 
-    /* Панель выбора скинов */
     .skins-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      grid-template-columns: repeat(2, minmax(140px, 1fr));
       gap: 12px;
       margin-top: 8px;
     }
@@ -550,7 +549,7 @@
     }
     .skin-preview-board {
       width: 100%;
-      height: 80px;
+      height: 84px;
       border-radius: 6px;
       background-size: cover;
       background-position: center;
@@ -558,10 +557,10 @@
     }
     .skin-preview-pieces-row {
       display: flex;
-      gap: 4px;
+      gap: 5px;
       align-items: center;
       justify-content: center;
-      height: 44px;
+      height: 46px;
       background: #191420;
       border-radius: 6px;
       width: 100%;
@@ -569,17 +568,23 @@
       border: 1px solid #362f42;
     }
     .skin-preview-pieces-row img {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       object-fit: contain;
     }
     .skin-name {
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
     }
     .skin-desc {
-      font-size: 10px;
+      font-size: 11px;
       color: var(--muted);
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
     }
   </style>
 </head>
@@ -652,27 +657,31 @@
   <div id="skinsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="skinsTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="skinsTitle">🎨 Выберите оформление игры</h2>
+        <h2 id="skinsTitle">🎨 Оформление: Лесной и Каменный наборы</h2>
         <button id="btnCloseSkinsTop" type="button">✕</button>
       </div>
       <div class="modal-body">
         <div class="rule-section">
-          <h3>Фон игровой доски</h3>
-          <div class="skins-grid" id="boardSkinsGrid">
-            <!-- Заполняется динамически -->
+          <h3>Быстрый выбор комплекта (доска + все фигурки)</h3>
+          <p class="muted">Переключает сразу фон доски и весь набор фигур на поле:</p>
+          <div class="preset-row">
+            <button id="btnPresetForest" class="btn-primary" type="button">🌿 Весь лесной набор</button>
+            <button id="btnPresetStone" type="button">🪨 Весь каменный набор</button>
           </div>
         </div>
 
         <div class="rule-section">
-          <h3>Набор фигурок (Сет армии)</h3>
-          <p class="muted" style="margin-bottom: 8px;">Изменяет вид всех фигур на доске одновременно:</p>
-          <div class="skins-grid" id="pieceSkinsGrid">
-            <!-- Заполняется динамически -->
-          </div>
+          <h3>Фон доски</h3>
+          <div class="skins-grid" id="boardSkinsGrid"></div>
+        </div>
+
+        <div class="rule-section">
+          <h3>Набор фигурок (все фигуры целиком)</h3>
+          <div class="skins-grid" id="pieceSkinsGrid"></div>
         </div>
       </div>
       <div class="modal-footer">
-        <button id="btnCloseSkinsBottom" class="btn-primary" type="button">Применить</button>
+        <button id="btnCloseSkinsBottom" class="btn-primary" type="button">Готово</button>
       </div>
     </div>
   </div>
@@ -754,7 +763,7 @@
           <h3>3. Фигуры и их способности</h3>
           <div class="piece-rule-grid">
             <div class="piece-rule-item">
-              <img id="ruleLeaderImg" src="./assets/leader_bot.png" alt="Вожак" />
+              <img id="ruleLeaderImg" src="./assets/forest_leader_bot.png" alt="Вожак" />
               <div class="muted">
                 <strong>Вожак (♔)</strong> — ходит на <strong>1 клетку</strong> в любом направлении (по вертикали, горизонтали или диагонали) и <strong>толкает</strong> вражеские фигуры на <strong>1 клетку</strong>.<br/>
                 • <strong>Поза защитника:</strong> занимает <strong>2 соседние клетки</strong>. Сдвинуть Вожака в этой позе могут только <strong>2 вражеские фигуры</strong>, стоящие рядом с ним. Позу можно свернуть обратно на одну из занятых клеток.<br/>
@@ -763,7 +772,7 @@
             </div>
 
             <div class="piece-rule-item">
-              <img id="ruleShamanImg" src="./assets/shaman_bot.png" alt="Шаман" />
+              <img id="ruleShamanImg" src="./assets/forest_shaman_bot.png" alt="Шаман" />
               <div class="muted">
                 <strong>Шаман (Ψ)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали или горизонтали (через фигуры не прыгает).<br/>
                 • Толкает врага на <strong>2 клетки</strong>.
@@ -771,7 +780,7 @@
             </div>
 
             <div class="piece-rule-item">
-              <img id="ruleBirdImg" src="./assets/bird_bot.png" alt="Птица" />
+              <img id="ruleBirdImg" src="./assets/forest_bird_bot.png" alt="Птица" />
               <div class="muted">
                 <strong>Птица (❖)</strong> — ходит на <strong>1–3 клетки</strong> по прямой или диагонали и умеет <strong>перелетать</strong> через свои и чужие фигуры.<br/>
                 • Обычный толчок сдвигает врага на <strong>1 клетку</strong>.<br/>
@@ -780,7 +789,7 @@
             </div>
 
             <div class="piece-rule-item">
-              <img id="ruleGroundImg" src="./assets/ground_bot.png" alt="Наземный" />
+              <img id="ruleGroundImg" src="./assets/forest_ground_bot.png" alt="Наземный" />
               <div class="muted">
                 <strong>Наземный (◡)</strong> — ходит на <strong>1–2 клетки</strong> по вертикали/горизонтали либо на <strong>1 клетку по диагонали</strong>. Удар с разгоном толкает врага на 1 клетку и занимает его место.<br/>
                 • <strong>Способность «Разлом»:</strong> в радиусе <strong>1 клетки</strong> вокруг себя (включая диагонали) Наземный может создать на пустой клетке <strong>разлом</strong> (дыру), в которую проваливаются фигуры. У каждого Наземного может быть только <strong>1 свой разлом</strong> — при создании нового старый разлом этого же Наземного исчезает.<br/>
@@ -789,7 +798,7 @@
             </div>
 
             <div class="piece-rule-item">
-              <img id="ruleQuadImg" src="./assets/quad_bot.png" alt="Четырёхлапы" />
+              <img id="ruleQuadImg" src="./assets/forest_quad_bot.png" alt="Четырёхлапы" />
               <div class="muted">
                 <strong>Четырёхлапы (⊓)</strong> — ходит и толкает на <strong>1 клетку вперёд или вбок</strong> (назад ходить и толкать не может).<br/>
                 • <strong>Толкает</strong> на 1 клетку.<br/>
@@ -820,66 +829,61 @@
     const ROWS = 10;
     const COLS = 5;
 
-    // Конфигурация доступных скинов доски
+    // 1) Лесной, 2) Каменный
     const BOARD_SKINS = {
-      desert: {
-        name: "🏜 Пустынный каньон",
-        url: "./assets/board_bg.png"
+      forest: {
+        name: "🌿 Лесной",
+        desc: "Трава, мшистые плиты и светлячки",
+        url: "./assets/board_meadow.png"
       },
       stone: {
-        name: "🪨 Древний камень",
+        name: "🪨 Каменный",
+        desc: "Древние каменные плиты с рунами",
         url: "./assets/board_stone.png"
-      },
-      meadow: {
-        name: "🌿 Лесная поляна",
-        url: "./assets/board_meadow.png"
       }
     };
 
-    // Конфигурация ТЕМАТИЧЕСКИХ НАБОРОВ фигурок
     const PIECE_SKINS = {
-      default: {
-        name: "🏺 Тотемы Диких Земель",
-        desc: "Классические самобытные тотемы",
+      forest: {
+        name: "🌿 Лесной набор",
+        desc: "Все фигуры в лесном стиле",
         pieces: {
-          leader: { top: "./assets/leader_top.png", bot: "./assets/leader_bot.png" },
-          shaman: { top: "./assets/shaman_top.png", bot: "./assets/shaman_bot.png" },
-          bird:   { top: "./assets/bird_top.png",   bot: "./assets/bird_bot.png" },
-          ground: { top: "./assets/ground_top.png", bot: "./assets/ground_bot.png" },
-          quad:   { top: "./assets/quad_top.png",   bot: "./assets/quad_bot.png" }
+          leader: { top: "./assets/forest_leader_top.png", bot: "./assets/forest_leader_bot.png" },
+          shaman: { top: "./assets/forest_shaman_top.png", bot: "./assets/forest_shaman_bot.png" },
+          bird:   { top: "./assets/forest_bird_top.png",   bot: "./assets/forest_bird_bot.png" },
+          ground: { top: "./assets/forest_ground_top.png", bot: "./assets/forest_ground_bot.png" },
+          quad:   { top: "./assets/forest_quad_top.png",   bot: "./assets/forest_quad_bot.png" }
         }
       },
-      fantasy: {
-        name: "⚔️ Фэнтези Миниатюры",
-        desc: "Рыцари, шаманы и звери в деталях",
+      stone: {
+        name: "🪨 Каменный набор",
+        desc: "Все фигуры в каменном стиле",
         pieces: {
-          leader: { top: "./assets/fantasy_leader_top.png", bot: "./assets/fantasy_leader_bot.png" },
-          shaman: { top: "./assets/fantasy_shaman_top.png", bot: "./assets/fantasy_shaman_bot.png" },
-          bird:   { top: "./assets/fantasy_bird_top.png",   bot: "./assets/fantasy_bird_bot.png" },
-          ground: { top: "./assets/fantasy_ground_top.png", bot: "./assets/fantasy_ground_bot.png" },
-          quad:   { top: "./assets/fantasy_quad_top.png",   bot: "./assets/fantasy_quad_bot.png" }
-        }
-      },
-      wooden: {
-        name: "🪵 Резное Дерево",
-        desc: "Тяжёлые деревянные фишки-тотемы",
-        pieces: {
-          leader: { top: "./assets/wood_leader_top.png", bot: "./assets/wood_leader_bot.png" },
-          shaman: { top: "./assets/wood_shaman_top.png", bot: "./assets/wood_shaman_bot.png" },
-          bird:   { top: "./assets/wood_bird_top.png",   bot: "./assets/wood_bird_bot.png" },
-          ground: { top: "./assets/wood_ground_top.png", bot: "./assets/wood_ground_bot.png" },
-          quad:   { top: "./assets/wood_quad_top.png",   bot: "./assets/wood_quad_bot.png" }
+          leader: { top: "./assets/stone_leader_top.png", bot: "./assets/stone_leader_bot.png" },
+          shaman: { top: "./assets/stone_shaman_top.png", bot: "./assets/stone_shaman_bot.png" },
+          bird:   { top: "./assets/stone_bird_top.png",   bot: "./assets/stone_bird_bot.png" },
+          ground: { top: "./assets/stone_ground_top.png", bot: "./assets/stone_ground_bot.png" },
+          quad:   { top: "./assets/stone_quad_top.png",   bot: "./assets/stone_quad_bot.png" }
         }
       }
     };
 
-    // Текущие активные скины (сохраняются в localStorage)
-    let currentBoardSkin = localStorage.getItem("dnd_board_skin") || "desert";
-    let currentPieceSkin = localStorage.getItem("dnd_piece_skin") || "default";
+    let currentBoardSkin = BOARD_SKINS[localStorage.getItem("dnd_board_skin")] ? localStorage.getItem("dnd_board_skin") : "forest";
+    let currentPieceSkin = PIECE_SKINS[localStorage.getItem("dnd_piece_skin")] ? localStorage.getItem("dnd_piece_skin") : "forest";
+
+    function applyThemePreset(themeKey) {
+      if (!BOARD_SKINS[themeKey] || !PIECE_SKINS[themeKey]) return;
+      currentBoardSkin = themeKey;
+      currentPieceSkin = themeKey;
+      localStorage.setItem("dnd_board_skin", themeKey);
+      localStorage.setItem("dnd_piece_skin", themeKey);
+      renderSkinsMenu();
+      render();
+    }
 
     function getPieceAsset(type, side) {
-      const skin = PIECE_SKINS[currentPieceSkin] || PIECE_SKINS.default;
-      return skin.pieces[type]?.[side] || PIECE_SKINS.default.pieces[type]?.[side] || "";
+      const skin = PIECE_SKINS[currentPieceSkin] || PIECE_SKINS.forest;
+      return skin.pieces[type]?.[side] || PIECE_SKINS.forest.pieces[type]?.[side] || "";
     }
 
     const ASSET_PATHS = {
@@ -894,7 +898,7 @@
       shaman: { name: "Шаман", sym: "Ψ", tag: "Шаман", desc: "1–2 клетки по вертикали/горизонтали. Толкает на 2 клетки. На толчок на 1 клетку может ответить толчком на 2." },
       bird:   { name: "Птица", sym: "❖", tag: "Птица", desc: "1–3 клетки по прямой или диагонали, перелетает фигуры. Толкает на 1 клетку и умеет «толчок с перебросом» через одну мешающую фигуру (выбывает цель только за пределами поля или в разломе; Вожака перебрасывать нельзя)." },
       ground: { name: "Наземный", sym: "◡", tag: "Назем", desc: "1–2 клетки по вертикали/горизонтали или 1 клетка по диагонали. Удар с разгоном толкает на 1 клетку и занимает клетку врага. Создаёт 1 свой разлом и закрывает любые разломы в радиусе 1 клетки; при потере всех наземных команды её разломы закрываются." },
-      quad:   { name: "Четырёхлапы", sym: "⊓", tag: "Четырёхлапы", desc: "1 клетка вперёд или вбок (назад ходить и толкать не может). Толкает на 1 клетку. «Охота стаей»: если рядом с целью в радиусе 1 клетки есть 2 ваших Четырёхлапых, цель съедается и вы встаёте на её место." }
+      quad:   { name: "Четырёхлапы", sym: "⊓", tag: "Четырёхлапы", desc: "1 клетка вперёд или вбок (назад ходить и толкать не может). Толкает на 1 клетку. «Охота стаей»: если рядом с фигурой противника в радиусе 1 клетки есть 2 ваших Четырёхлапых, цель съедается и вы встаёте на её место." }
     };
 
     const STORAGE_KEY = "dnd_chess_session_v1";
@@ -2121,9 +2125,8 @@
     }
 
     function render() {
-      // Обновляем скин доски
       const boardEl = document.getElementById("board");
-      const boardSkinUrl = BOARD_SKINS[currentBoardSkin]?.url || BOARD_SKINS.desert.url;
+      const boardSkinUrl = BOARD_SKINS[currentBoardSkin]?.url || BOARD_SKINS.forest.url;
       boardEl.style.backgroundImage = `url("${boardSkinUrl}")`;
 
       const canAct = isMyTurn();
@@ -2348,12 +2351,20 @@
       updateRulesPreviewImages();
     }
 
-    // Логика модального окна Скинов
     const skinsModal = document.getElementById("skinsModal");
     const boardSkinsGrid = document.getElementById("boardSkinsGrid");
     const pieceSkinsGrid = document.getElementById("pieceSkinsGrid");
 
     function renderSkinsMenu() {
+      const btnForest = document.getElementById("btnPresetForest");
+      const btnStone = document.getElementById("btnPresetStone");
+      if (btnForest) {
+        btnForest.className = (currentBoardSkin === "forest" && currentPieceSkin === "forest") ? "btn-primary" : "";
+      }
+      if (btnStone) {
+        btnStone.className = (currentBoardSkin === "stone" && currentPieceSkin === "stone") ? "btn-primary" : "";
+      }
+
       boardSkinsGrid.innerHTML = "";
       for (const [key, b] of Object.entries(BOARD_SKINS)) {
         const item = document.createElement("div");
@@ -2361,6 +2372,7 @@
         item.innerHTML = `
           <div class="skin-preview-board" style="background-image: url('${b.url}')"></div>
           <div class="skin-name">${b.name}</div>
+          <div class="skin-desc">${b.desc}</div>
         `;
         item.addEventListener("click", () => {
           currentBoardSkin = key;
@@ -2395,6 +2407,9 @@
         pieceSkinsGrid.appendChild(item);
       }
     }
+
+    document.getElementById("btnPresetForest").addEventListener("click", () => applyThemePreset("forest"));
+    document.getElementById("btnPresetStone").addEventListener("click", () => applyThemePreset("stone"));
 
     document.getElementById("btnOpenSkins").addEventListener("click", () => {
       renderSkinsMenu();
