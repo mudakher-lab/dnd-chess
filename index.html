@@ -232,9 +232,19 @@
       color: #f3d9ff;
     }
     .fx-burst.rift {
-      border: 3px dashed var(--rift);
-      background: radial-gradient(circle, rgba(5,4,7,0.92) 30%, rgba(249,115,22,0.5) 75%, transparent 100%);
-      color: #fdba74;
+      width: 72px;
+      height: 72px;
+      margin-left: -36px;
+      margin-top: -36px;
+      border: none;
+      border-radius: 0;
+      background-color: transparent;
+      background-image: url("./assets/rift.png");
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
+      color: transparent;
+      filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.55));
     }
     .fx-burst.seal {
       border: 3px solid var(--ok);
@@ -291,27 +301,28 @@
     .cell.seal-hint { box-shadow: inset 0 0 0 3px var(--ok); }
     .rift-hole {
       position: absolute;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: radial-gradient(circle at center, #050407 35%, #2b1320 72%, rgba(249, 115, 22, 0.55) 100%);
-      border: 2px dashed var(--rift);
-      box-shadow: inset 0 0 12px #000, 0 0 8px rgba(249, 115, 22, 0.45);
+      width: 60px;
+      height: 60px;
+      background-color: transparent;
+      background-image: url("./assets/rift.png");
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
       pointer-events: none;
       z-index: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      color: #fdba74;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
     }
     .rift-hole.rift-top {
-      border-color: var(--accent-2);
-      box-shadow: inset 0 0 12px #000, 0 0 8px rgba(90, 169, 230, 0.45);
+      filter: drop-shadow(0 0 6px rgba(90, 169, 230, 0.45));
     }
     .rift-hole.rift-bot {
-      border-color: var(--accent);
-      box-shadow: inset 0 0 12px #000, 0 0 8px rgba(217, 155, 67, 0.45);
+      filter: drop-shadow(0 0 6px rgba(217, 155, 67, 0.45));
+    }
+    @media (max-width: 500px) {
+      .rift-hole {
+        width: 50px;
+        height: 50px;
+      }
     }
     .cell-egg {
       position: absolute;
@@ -829,7 +840,6 @@
     const ROWS = 10;
     const COLS = 5;
 
-    // 1) Лесной, 2) Каменный
     const BOARD_SKINS = {
       forest: {
         name: "🌿 Лесной",
@@ -1810,7 +1820,7 @@
           }
           if (riftAt(nr1, nc1) || riftAt(nr2, nc2)) {
             removePieceById(target.id);
-            ejectionsOut.push({ piece: snap, fromR: r1, fromC: c1, toR: nr1, toC: nc1, variant: "rift", glyph: "🕳" });
+            ejectionsOut.push({ piece: snap, fromR: r1, fromC: c1, toR: nr1, toC: nc1, variant: "rift", glyph: "" });
             log(`🕳️💥 Вожак в позе защитника провалился в разлом!`);
             return;
           }
@@ -1838,7 +1848,7 @@
         }
         if (riftAt(nextR, nextC)) {
           removePieceById(target.id);
-          ejectionsOut.push({ piece: snap, fromR: curR, fromC: curC, toR: nextR, toC: nextC, variant: "rift", glyph: "🕳" });
+          ejectionsOut.push({ piece: snap, fromR: curR, fromC: curC, toR: nextR, toC: nextC, variant: "rift", glyph: "" });
           log(`🕳️💥 ${PIECE_META[target.type].name} провалился в разлом!`);
           return;
         }
@@ -1945,7 +1955,7 @@
         if (riftAt(act.r, act.c)) {
           const snap = { ...piece };
           removePieceById(piece.id);
-          ejections.push({ piece: snap, fromR: act.r, fromC: act.c, toR: act.r, toC: act.c, variant: "rift", glyph: "🕳" });
+          ejections.push({ piece: snap, fromR: act.r, fromC: act.c, toR: act.r, toC: act.c, variant: "rift", glyph: "" });
           log(`🕳️💥 ${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) шагнул в разлом на (${act.r + 1}, ${act.c + 1}) и провалился!`);
         } else {
           log(`${meta.name} (${piece.side === "top" ? "Синий" : "Золото"}) пошёл на (${act.r + 1}, ${act.c + 1}).`);
@@ -1993,7 +2003,7 @@
         } else if (act.fellInRift) {
           const snap = { ...target };
           removePieceById(target.id);
-          ejections.push({ piece: snap, fromR: oldR, fromC: oldC, toR: act.landR, toC: act.landC, variant: "rift", glyph: "🕳" });
+          ejections.push({ piece: snap, fromR: oldR, fromC: oldC, toR: act.landR, toC: act.landC, variant: "rift", glyph: "" });
           log(`🦅🕳️ Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» прямо в разлом на (${act.landR + 1}, ${act.landC + 1}) и провалился! Птица заняла (${oldR + 1}, ${oldC + 1}).`);
         } else {
           target.r = act.landR;
@@ -2053,7 +2063,7 @@
             c: chosenRift.c
           });
           log(`🕳️ Наземный (${selected.side === "top" ? "Синий" : "Золото"}) создал разлом на (${chosenRift.r + 1}, ${chosenRift.c + 1}).`);
-          finishLocalMove(prevPieces, { r: chosenRift.r, c: chosenRift.c, variant: "rift", glyph: "🕳" });
+          finishLocalMove(prevPieces, { r: chosenRift.r, c: chosenRift.c, variant: "rift", glyph: "" });
           return;
         }
       }
@@ -2168,7 +2178,6 @@
           if (rf) {
             const hole = document.createElement("div");
             hole.className = "rift-hole " + (rf.side === "top" ? "rift-top" : "rift-bot");
-            hole.textContent = "🕳";
             cell.appendChild(hole);
           }
 
