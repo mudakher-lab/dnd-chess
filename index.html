@@ -233,14 +233,49 @@
       z-index: 14;
     }
     .fx-burst.push {
-      border: 3px solid var(--danger);
-      background: radial-gradient(circle, rgba(224,90,109,0.42) 0%, rgba(224,90,109,0) 72%);
-      color: #ffd0d7;
+      width: 78px;
+      height: 78px;
+      margin-left: -39px;
+      margin-top: -39px;
+      border: none;
+      border-radius: 0;
+      background-color: transparent;
+      background-image: url("./assets/push.png");
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
+      color: transparent;
+      filter: drop-shadow(0 0 10px rgba(217, 155, 67, 0.65));
+    }
+    .fx-burst.shaman {
+      width: 82px;
+      height: 82px;
+      margin-left: -41px;
+      margin-top: -41px;
+      border: none;
+      border-radius: 0;
+      background-color: transparent;
+      background-image: url("./assets/shaman_push.png");
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
+      color: transparent;
+      filter: drop-shadow(0 0 10px rgba(88, 196, 136, 0.65));
     }
     .fx-burst.leap {
-      border: 3px solid var(--leap);
-      background: radial-gradient(circle, rgba(192,132,252,0.45) 0%, rgba(192,132,252,0) 72%);
-      color: #f3d9ff;
+      width: 80px;
+      height: 80px;
+      margin-left: -40px;
+      margin-top: -40px;
+      border: none;
+      border-radius: 0;
+      background-color: transparent;
+      background-image: url("./assets/leap_push.png");
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
+      color: transparent;
+      filter: drop-shadow(0 0 10px rgba(192, 132, 252, 0.65));
     }
     .fx-burst.rift {
       width: 72px;
@@ -263,9 +298,19 @@
       color: #dcffec;
     }
     .fx-burst.eat {
-      border: 3px solid #ff7b54;
-      background: radial-gradient(circle, rgba(255,123,84,0.52) 0%, rgba(224,90,109,0.18) 60%, transparent 100%);
-      color: #ffe3d8;
+      width: 80px;
+      height: 80px;
+      margin-left: -40px;
+      margin-top: -40px;
+      border: none;
+      border-radius: 0;
+      background-color: transparent;
+      background-image: url("./assets/eat.png");
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
+      color: transparent;
+      filter: drop-shadow(0 0 10px rgba(255, 123, 84, 0.65));
     }
     .fx-burst.guard {
       border: 3px solid var(--guard-hint);
@@ -1846,7 +1891,7 @@
       state.pieces = state.pieces.filter(x => x.id !== pieceId);
     }
 
-    function applyPush(target, dr, dc, dist, ejectionsOut = []) {
+    function applyPush(target, dr, dc, dist, ejectionsOut = [], burstVariant = "push", burstGlyph = "💥") {
       const snap = { ...target };
       if (target.type === "leader" && target.guard && target.guardR !== null) {
         let r1 = target.r, c1 = target.c;
@@ -1856,7 +1901,7 @@
           const nr2 = r2 + dr, nc2 = c2 + dc;
           if (!inBounds(nr1, nc1) || !inBounds(nr2, nc2)) {
             removePieceById(target.id);
-            ejectionsOut.push({ piece: snap, fromR: r1, fromC: c1, toR: nr1, toC: nc1, variant: "push", glyph: "💥" });
+            ejectionsOut.push({ piece: snap, fromR: r1, fromC: c1, toR: nr1, toC: nc1, variant: burstVariant, glyph: burstGlyph });
             log(`💥 Вожак в позе защитника скинут за пределы поля!`);
             return;
           }
@@ -1884,7 +1929,7 @@
         const nextC = curC + dc;
         if (!inBounds(nextR, nextC)) {
           removePieceById(target.id);
-          ejectionsOut.push({ piece: snap, fromR: curR, fromC: curC, toR: nextR, toC: nextC, variant: "push", glyph: "💥" });
+          ejectionsOut.push({ piece: snap, fromR: curR, fromC: curC, toR: nextR, toC: nextC, variant: burstVariant, glyph: burstGlyph });
           log(`💥 ${PIECE_META[target.type].name} скинут за пределы поля!`);
           return;
         }
@@ -2014,23 +2059,25 @@
         piece.guardC = null;
         piece.r = targetR;
         piece.c = targetC;
-        burstInfo = { r: targetR, c: targetC, variant: "eat", glyph: "🐺" };
+        burstInfo = { r: targetR, c: targetC, variant: "eat", glyph: "" };
         log(`🐺 Четырёхлапые провели «Охоту стаей», сожрали фигуру «${targetName}» и заняли клетку (${targetR + 1}, ${targetC + 1})!`);
       } else if (act.kind === "push1" || act.kind === "push2") {
         const target = pieceAt(act.r, act.c);
         if (!target || target.id === piece.id) return;
         const oldR = act.r, oldC = act.c;
-        applyPush(target, act.pushDr, act.pushDc, act.pushDist, ejections);
+        const isShamanPush = piece.type === "shaman" && act.kind === "push2";
+        const pushVariant = isShamanPush ? "shaman" : "push";
+        applyPush(target, act.pushDr, act.pushDc, act.pushDist, ejections, pushVariant, "");
         if (!pieceAt(oldR, oldC)) { piece.r = oldR; piece.c = oldC; }
-        burstInfo = { r: oldR, c: oldC, variant: "push", glyph: "💥" };
+        burstInfo = { r: oldR, c: oldC, variant: pushVariant, glyph: "" };
         log(`${meta.name} толкнул ${PIECE_META[target.type].name} на ${act.pushDist} кл. и занял клетку (${oldR + 1}, ${oldC + 1}).`);
       } else if (act.kind === "charge") {
         const target = pieceAt(act.r, act.c);
         if (!target || target.id === piece.id) return;
         const oldR = act.r, oldC = act.c;
-        applyPush(target, act.pushDr, act.pushDc, 1, ejections);
+        applyPush(target, act.pushDr, act.pushDc, 1, ejections, "push", "");
         if (!pieceAt(oldR, oldC)) { piece.r = oldR; piece.c = oldC; }
-        burstInfo = { r: oldR, c: oldC, variant: "push", glyph: "⚡" };
+        burstInfo = { r: oldR, c: oldC, variant: "push", glyph: "" };
         log(`${meta.name} провёл удар с разгоном и занял клетку (${oldR + 1}, ${oldC + 1})!`);
       } else if (act.kind === "leapPush") {
         const target = pieceAt(act.r, act.c);
@@ -2040,7 +2087,7 @@
         if (act.outOfBounds) {
           const snap = { ...target };
           removePieceById(target.id);
-          ejections.push({ piece: snap, fromR: oldR, fromC: oldC, toR: act.landR, toC: act.landC, variant: "leap", glyph: "🦅" });
+          ejections.push({ piece: snap, fromR: oldR, fromC: oldC, toR: act.landR, toC: act.landC, variant: "leap", glyph: "" });
           log(`🦅 Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» за пределы поля и выбыл! Птица заняла (${oldR + 1}, ${oldC + 1}).`);
         } else if (act.fellInRift) {
           const snap = { ...target };
@@ -2053,7 +2100,7 @@
           log(`🦅 Птица применила толчок с перебросом: ${targetName} перелетел фигуру «${act.blockerName}» на (${act.landR + 1}, ${act.landC + 1}), а Птица заняла (${oldR + 1}, ${oldC + 1}).`);
         }
         if (!pieceAt(oldR, oldC)) { piece.r = oldR; piece.c = oldC; }
-        burstInfo = { r: oldR, c: oldC, variant: "leap", glyph: "🦅" };
+        burstInfo = { r: oldR, c: oldC, variant: "leap", glyph: "" };
       }
 
       finishLocalMove(prevPieces, burstInfo, ejections);
