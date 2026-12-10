@@ -583,6 +583,17 @@
       height: 22px;
       object-fit: contain;
     }
+    .skin-eggs-pair {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    .skin-egg-preview {
+      width: 22px;
+      height: 26px;
+      object-fit: contain;
+    }
     .skin-name {
       font-size: 13px;
       font-weight: 600;
@@ -673,8 +684,8 @@
       </div>
       <div class="modal-body">
         <div class="rule-section">
-          <h3>Быстрый выбор комплекта (доска + все фигурки)</h3>
-          <p class="muted">Переключает сразу фон доски и весь набор фигур на поле:</p>
+          <h3>Быстрый выбор комплекта (доска + яйца + все фигурки)</h3>
+          <p class="muted">Переключает сразу фон доски, модельки яиц обеих сторон и весь набор фигур на поле:</p>
           <div class="preset-row">
             <button id="btnPresetForest" class="btn-primary" type="button">🌿 Весь лесной набор</button>
             <button id="btnPresetStone" type="button">🪨 Весь каменный набор</button>
@@ -682,7 +693,7 @@
         </div>
 
         <div class="rule-section">
-          <h3>Фон доски</h3>
+          <h3>Фон доски и яйца сторон (верх / низ)</h3>
           <div class="skins-grid" id="boardSkinsGrid"></div>
         </div>
 
@@ -840,16 +851,25 @@
     const ROWS = 10;
     const COLS = 5;
 
+    // 1) Лесной, 2) Каменный — со своими фонами доски и отдельными яйцами для верха (top) и низа (bot)
     const BOARD_SKINS = {
       forest: {
         name: "🌿 Лесной",
         desc: "Трава, мшистые плиты и светлячки",
-        url: "./assets/board_meadow.png"
+        url: "./assets/board_meadow.png",
+        eggs: {
+          top: "./assets/forest_egg_top.png",
+          bot: "./assets/forest_egg_bot.png"
+        }
       },
       stone: {
         name: "🪨 Каменный",
         desc: "Древние каменные плиты с рунами",
-        url: "./assets/board_stone.png"
+        url: "./assets/board_stone.png",
+        eggs: {
+          top: "./assets/stone_egg_top.png",
+          bot: "./assets/stone_egg_bot.png"
+        }
       }
     };
 
@@ -891,17 +911,15 @@
       render();
     }
 
+    function getEggAsset(ownerSide) {
+      const skin = BOARD_SKINS[currentBoardSkin] || BOARD_SKINS.forest;
+      return skin.eggs?.[ownerSide] || BOARD_SKINS.forest.eggs[ownerSide] || "";
+    }
+
     function getPieceAsset(type, side) {
       const skin = PIECE_SKINS[currentPieceSkin] || PIECE_SKINS.forest;
       return skin.pieces[type]?.[side] || PIECE_SKINS.forest.pieces[type]?.[side] || "";
     }
-
-    const ASSET_PATHS = {
-      eggs: {
-        top: "./assets/egg_top.png",
-        bot: "./assets/egg_top.png"
-      }
-    };
 
     const PIECE_META = {
       leader: { name: "Вожак", sym: "♔", tag: "Вожак", desc: "1 клетка в любом направлении (толкает на 1 клетку). Может принять позу защитника (2 клетки — толкают только 2 врага) и вернуться на одну из занятых клеток. Вожака можно только толкать, перебрасывать нельзя." },
@@ -2115,13 +2133,14 @@
     function renderEggsBar(containerId, ownerSide) {
       const el = document.getElementById(containerId);
       el.innerHTML = "";
+      const eggSrc = getEggAsset(ownerSide);
       for (let idx = 0; idx < state.eggs.length; idx++) {
         const e = state.eggs[idx];
         if (e.owner !== ownerSide) continue;
         const img = document.createElement("img");
         const pulseCls = recentlyClaimedEggIndices.has(idx) ? " egg-claimed-pulse" : "";
         img.className = "egg-icon" + (e.taken ? " lost" : "") + pulseCls;
-        img.src = ASSET_PATHS.eggs[ownerSide];
+        img.src = eggSrc;
         img.alt = "Яйцо";
         img.onerror = () => {
           img.style.display = "none";
@@ -2185,7 +2204,7 @@
           if (egg && !egg.taken) {
             const eggImg = document.createElement("img");
             eggImg.className = "cell-egg";
-            eggImg.src = ASSET_PATHS.eggs[egg.owner];
+            eggImg.src = getEggAsset(egg.owner);
             eggImg.alt = "Яйцо";
             eggImg.onerror = () => {
               eggImg.remove();
@@ -2382,6 +2401,10 @@
           <div class="skin-preview-board" style="background-image: url('${b.url}')"></div>
           <div class="skin-name">${b.name}</div>
           <div class="skin-desc">${b.desc}</div>
+          <div class="skin-eggs-pair">
+            <img class="skin-egg-preview" src="${b.eggs.top}" alt="Яйцо верх" title="Верхняя сторона" />
+            <img class="skin-egg-preview" src="${b.eggs.bot}" alt="Яйцо низ" title="Нижняя сторона" />
+          </div>
         `;
         item.addEventListener("click", () => {
           currentBoardSkin = key;
