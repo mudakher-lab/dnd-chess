@@ -152,7 +152,6 @@
       display: inline-block;
     }
     .board {
-      position: relative;
       display: grid;
       grid-template-columns: repeat(5, 66px);
       grid-template-rows: repeat(10, 66px);
@@ -166,16 +165,8 @@
       box-shadow: 0 12px 30px rgba(0,0,0,0.45);
       transition: background-image 0.3s ease;
     }
-    .board::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: rgba(14, 12, 20, 0.34);
-      pointer-events: none;
-      z-index: 0;
-    }
     .board.locked {
-      opacity: 0.94;
+      opacity: 0.92;
     }
     @media (max-width: 500px) {
       .board {
@@ -212,9 +203,7 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
-      filter:
-        drop-shadow(0 0 2px rgba(0, 0, 0, 0.95))
-        drop-shadow(0 6px 12px rgba(0,0,0,0.75));
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.7));
     }
     .fx-burst {
       position: absolute;
@@ -295,12 +284,10 @@
     }
     .cell {
       position: relative;
-      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       background: transparent;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
       cursor: pointer;
       user-select: none;
       transition: transform 0.1s ease, box-shadow 0.14s ease;
@@ -323,13 +310,13 @@
       background-repeat: no-repeat;
       pointer-events: none;
       z-index: 0;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75));
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
     }
     .rift-hole.rift-top {
-      filter: drop-shadow(0 0 6px rgba(90, 169, 230, 0.5));
+      filter: drop-shadow(0 0 6px rgba(90, 169, 230, 0.45));
     }
     .rift-hole.rift-bot {
-      filter: drop-shadow(0 0 6px rgba(217, 155, 67, 0.5));
+      filter: drop-shadow(0 0 6px rgba(217, 155, 67, 0.45));
     }
     @media (max-width: 500px) {
       .rift-hole {
@@ -344,12 +331,9 @@
       top: 3px;
       right: 3px;
       object-fit: contain;
-      opacity: 0.96;
+      opacity: 0.92;
       pointer-events: none;
       z-index: 0;
-      filter:
-        drop-shadow(0 0 2px rgba(0, 0, 0, 0.9))
-        drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
     }
     .piece {
       width: 54px;
@@ -364,55 +348,18 @@
       z-index: 1;
       transition: transform 280ms cubic-bezier(0.2, 0.85, 0.25, 1), opacity 240ms ease;
     }
-    .piece::before {
-      content: "";
-      position: absolute;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      z-index: -1;
-      pointer-events: none;
-    }
-    .piece.top::before {
-      background: radial-gradient(circle, rgba(22, 46, 72, 0.76) 54%, rgba(90, 169, 230, 0.34) 100%);
-      border: 1.5px solid rgba(90, 169, 230, 0.78);
-      box-shadow: 0 0 10px rgba(90, 169, 230, 0.28);
-    }
-    .piece.bot::before {
-      background: radial-gradient(circle, rgba(64, 42, 16, 0.76) 54%, rgba(217, 155, 67, 0.34) 100%);
-      border: 1.5px solid rgba(217, 155, 67, 0.8);
-      box-shadow: 0 0 10px rgba(217, 155, 67, 0.28);
-    }
-    @media (max-width: 500px) {
-      .piece {
-        width: 46px;
-        height: 46px;
-      }
-      .piece::before {
-        width: 40px;
-        height: 40px;
-      }
-    }
     .piece.guard-part {
       border-radius: 14px;
       width: 58px;
       height: 58px;
       box-shadow: 0 0 0 2px var(--ok);
     }
-    .piece.guard-part::before {
-      border-radius: 14px;
-      width: 54px;
-      height: 54px;
-    }
     .piece-img {
       width: 100%;
       height: 100%;
       object-fit: contain;
       pointer-events: none;
-      filter:
-        drop-shadow(0 0 2px rgba(0, 0, 0, 0.96))
-        drop-shadow(0 3px 6px rgba(0, 0, 0, 0.78))
-        contrast(1.08);
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.55));
     }
     .piece-fallback {
       display: none;
@@ -438,7 +385,6 @@
       padding: 1px 5px;
       border-radius: 6px;
       z-index: 2;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
     }
     .sidebar {
       display: flex;
@@ -905,6 +851,7 @@
     const ROWS = 10;
     const COLS = 5;
 
+    // 1) Лесной, 2) Каменный — со своими фонами доски и отдельными яйцами для верха (top) и низа (bot)
     const BOARD_SKINS = {
       forest: {
         name: "🌿 Лесной",
